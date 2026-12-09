@@ -1,0 +1,153 @@
+{
+  "name": "0. Форма заявки → агент",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Заявка в бізнес-клуб",
+        "formDescription": "Розкажіть коротко про свій бізнес, і менеджер клубу зв'яжеться з вами.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Ім'я",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Телефон",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "Компанія",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "Сайт компанії",
+              "fieldType": "text",
+              "placeholder": "https://"
+            },
+            {
+              "fieldLabel": "Ніша бізнесу",
+              "fieldType": "text"
+            },
+            {
+              "fieldLabel": "Розмір команди",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Тільки я"
+                  },
+                  {
+                    "option": "2–5"
+                  },
+                  {
+                    "option": "6–20"
+                  },
+                  {
+                    "option": "21–50"
+                  },
+                  {
+                    "option": "50+"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Річний оборот",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "До $50k"
+                  },
+                  {
+                    "option": "$50k–$300k"
+                  },
+                  {
+                    "option": "$300k–$1M"
+                  },
+                  {
+                    "option": "$1M+"
+                  },
+                  {
+                    "option": "Не хочу вказувати"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Чим вам може допомогти клуб?",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "path": "lead-form",
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Дякуємо! Ми отримали заявку і скоро з вами зв'яжемося."
+            }
+          }
+        }
+      },
+      "id": "37696872-3c09-517d-a141-e268abebc041",
+      "name": "Форма заявки",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "lead-form"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/lead",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  source: 'form',\n  name: $json[\"Ім'я\"],\n  email: $json[\"Email\"],\n  phone: $json[\"Телефон\"],\n  company: $json[\"Компанія\"],\n  website: $json[\"Сайт компанії\"],\n  niche: $json[\"Ніша бізнесу\"],\n  team_size: $json[\"Розмір команди\"],\n  revenue: $json[\"Річний оборот\"],\n  request: $json[\"Чим вам може допомогти клуб?\"]\n}) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "eb35d519-e707-570b-b33a-089942b0cb24",
+      "name": "Передати агенту",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Форма заявки": {
+      "main": [
+        [
+          {
+            "node": "Передати агенту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,1093 @@
+{
+  "name": "1. Агент кваліфікації лідів",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d65fa343-32d3-5c49-83f9-8be893c1f369",
+      "name": "Webhook заявки",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        100
+      ],
+      "webhookId": "lead-webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31e058da-cc32-5890-8fda-0d2bf2b66958",
+              "name": "sheet_id",
+              "value": "ВСТАВТЕ_ID_GOOGLE_ТАБЛИЦІ",
+              "type": "string"
+            },
+            {
+              "id": "dc095bad-5197-5923-8c11-0c3f1e513587",
+              "name": "telegram_chat_id",
+              "value": "ВСТАВТЕ_ВАШ_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "e093310e-e8da-5c93-b0bb-1661c6b61b68",
+              "name": "from_email",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "c23bcd6c-030c-5423-bc15-cd0074a1b34d",
+              "name": "club_name",
+              "value": "Бізнес-клуб",
+              "type": "string"
+            },
+            {
+              "id": "e9cc614c-fbf6-5676-a7a9-bb0a9124ad09",
+              "name": "club_offer",
+              "value": "Членство для власників бізнесу: мастермайнди, розбори кейсів, консультації з масштабування, найму, продажів і процесів, офлайн-зустрічі підприємців.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "912f0046-d960-5f54-abdc-d8ab04012a51",
+      "name": "Налаштування",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Єдина точка входу: форма, сайт або тестовий прогін шлють заявку сюди.\nconst cfgKeys = ['sheet_id', 'telegram_chat_id', 'from_email', 'club_name', 'club_offer'];\nconst out = [];\n\nfor (const item of $input.all()) {\n  const j = item.json;\n  const src = j.body || {};\n  const pick = (k) => {\n    const v = src[k];\n    return v === undefined || v === null ? '' : String(v).trim();\n  };\n\n  let website = pick('website');\n  if (website && !/^https?:\\/\\//i.test(website)) website = 'https://' + website;\n\n  const lead = {\n    lead_id: pick('lead_id') || 'L-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(),\n    received_at: new Date().toISOString(),\n    source: pick('source') || 'webhook',\n    eval: src.eval === true,\n    name: pick('name'),\n    email: pick('email').toLowerCase(),\n    phone: pick('phone').replace(/[^\\d+]/g, ''),\n    company: pick('company'),\n    website,\n    niche: pick('niche'),\n    team_size: pick('team_size'),\n    revenue: pick('revenue'),\n    request: pick('request'),\n  };\n  for (const k of cfgKeys) lead[k] = j[k];\n  out.push({ json: lead });\n}\nreturn out;"
+      },
+      "id": "d04e9626-f685-5bf5-aae8-b98840f74823",
+      "name": "Нормалізація",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "email",
+              "lookupValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "11b9fa4b-3f6b-5f72-a22d-3f114f43e366",
+      "name": "Пошук дубліката",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        660,
+        100
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets (service account)"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Дублікат перевіряємо кодом, а не агентом: точна перевірка дешевша і надійніша.\nconst lead = $('Нормалізація').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r && r.email);\nconst prev = rows.find(r => String(r.email).trim().toLowerCase() === lead.email);\nreturn [{ json: { ...lead, is_duplicate: Boolean(prev), duplicate_of: prev ? (prev.lead_id || '') : '' } }];"
+      },
+      "id": "e7fab5f8-7a35-5b5e-a34c-a94999c28ae6",
+      "name": "Позначити дублікат",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8d375b3d-bd24-5e86-8f98-b8116fb7b463",
+              "leftValue": "={{ $json.is_duplicate }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "eaa773c1-c9f3-502e-8b50-665cee9a6787",
+      "name": "Дублікат?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Заявка:\nІм'я: {{ $json.name }}\nEmail: {{ $json.email }}\nТелефон: {{ $json.phone || 'не вказано' }}\nКомпанія: {{ $json.company || 'не вказано' }}\nСайт: {{ $json.website || 'не вказано' }}\nНіша: {{ $json.niche || 'не вказано' }}\nРозмір команди: {{ $json.team_size || 'не вказано' }}\nРічний оборот: {{ $json.revenue || 'не вказано' }}\nЗапит: {{ $json.request }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=Ти аналітик вхідних заявок у {{ $json.club_name }}.\nЩо пропонує клуб: {{ $json.club_offer }}\n\nТвоє завдання: зрозуміти заявку і заповнити поля відповіді. Ти не вирішуєш, гарячий лід чи ні: бал рахує код за твоїми сигналами. Тому оцінюй кожен сигнал чесно і окремо.\n\nІнструменти:\n- company_history: шукає в таблиці лідів попередні заявки від цієї ж компанії. Викликай, якщо вказано назву компанії.\n- company_website: читає текст сайту компанії. Викликай, тільки якщо вказано сайт. Якщо сайт не відкрився, просто продовжуй без нього.\n\nЯк оцінювати сигнали:\n- is_spam: true, якщо це реклама послуг клубу, MLM, пошук роботи, безглуздий текст або тест. Звичайний маленький бізнес не є спамом.\n- fit: high, якщо людина має свій бізнес і запит про масштабування, команду, продажі, процеси або прибуток. medium, якщо бізнес є, але запит розмитий або частково поза темою клубу. low, якщо бізнесу ще немає або запит не про те, що дає клуб.\n- business_size: micro (сам або до 5 людей і оборот до $50k), small (6–20 людей або $50k–$300k), medium (21–50 або $300k–$1M), large (50+ або $1M+), unknown.\n- decision_maker: yes, якщо з тексту видно, що це власник, співвласник або CEO. no, якщо найманий працівник без повноважень. unknown, якщо незрозуміло.\n- urgency: now (готовий почати цього місяця), soon (1–3 місяці), later (колись, просто цікавиться), unknown.\n- request_clarity: clear, якщо названо конкретну проблему або ціль. vague, якщо загальні слова.\n\nПоля для людини:\n- summary: 1–2 речення українською для менеджера: хто, який бізнес, що хоче.\n- reasons: до 3 коротких фактів із заявки, на які ти спирався.\n- missing_info: чого бракує, щоб краще оцінити ліда (може бути порожнім).\n- company_notes: що корисного знайшов інструментами (або порожній рядок).\n- draft_message: чернетка першої відповіді лідові від імені менеджера клубу. Мовою заявки, звертайся на ім'я, до 600 символів. Покажи, що зрозумів його запит, коротко скажи, чим клуб може допомогти саме в цьому, і запропонуй коротку зустріч-знайомство на 15–20 хвилин. Без вигаданих фактів, цін і обіцянок. Для спаму поверни порожній рядок.",
+          "maxIterations": 6
+        }
+      },
+      "id": "0227bcc6-e086-5032-a14e-79a1a3598271",
+      "name": "AI-агент: аналіз заявки",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1400,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "13d4c078-3da9-560f-9db9-3bef9ef142c0",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        400
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"is_spam\": {\n      \"type\": \"boolean\"\n    },\n    \"fit\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"high\",\n        \"medium\",\n        \"low\"\n      ]\n    },\n    \"business_size\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"micro\",\n        \"small\",\n        \"medium\",\n        \"large\",\n        \"unknown\"\n      ]\n    },\n    \"decision_maker\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"yes\",\n        \"no\",\n        \"unknown\"\n      ]\n    },\n    \"urgency\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"now\",\n        \"soon\",\n        \"later\",\n        \"unknown\"\n      ]\n    },\n    \"request_clarity\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"clear\",\n        \"vague\"\n      ]\n    },\n    \"summary\": {\n      \"type\": \"string\"\n    },\n    \"reasons\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"missing_info\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"company_notes\": {\n      \"type\": \"string\"\n    },\n    \"draft_message\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"is_spam\",\n    \"fit\",\n    \"business_size\",\n    \"decision_maker\",\n    \"urgency\",\n    \"request_clarity\",\n    \"summary\",\n    \"reasons\",\n    \"draft_message\"\n  ]\n}",
+        "autoFix": true
+      },
+      "id": "f0524777-fb45-5256-b1c2-e526e2806c23",
+      "name": "Формат відповіді (JSON)",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1560,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Знаходить попередні заявки від компанії з такою ж назвою в таблиці лідів. Вхід: точна назва компанії.",
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Нормалізація').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "company",
+              "lookupValue": "={{ $fromAI('company', 'Назва компанії точно як у заявці', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "05c87f9e-a63e-55f7-a44f-471584864860",
+      "name": "company_history",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1300,
+        560
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets (service account)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Завантажує текст сайту компанії, щоб зрозуміти, чим вона займається. Вхід: повна адреса сайту з https://.",
+        "url": "={{ $fromAI('url', 'Повна адреса сайту компанії з https://', 'string') }}",
+        "options": {
+          "timeout": 10000
+        },
+        "optimizeResponse": true,
+        "responseType": "html",
+        "cssSelector": "body",
+        "onlyContent": true,
+        "elementsToOmit": "script, style, nav, footer, svg",
+        "truncateResponse": true,
+        "maxLength": 3000
+      },
+      "id": "dcab2a5c-4a70-5a3b-87a2-30bf1b9cbf12",
+      "name": "company_website",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        1480,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// LLM розуміє текст, а рішення приймає код: бал прозорий і однаковий для всіх заявок.\nconst lead = $('Позначити дублікат').first().json;\nconst s = $json.output || {};\n\nconst W = {\n  fit: { high: 35, medium: 20, low: 0 },\n  business_size: { micro: 5, small: 15, medium: 25, large: 25, unknown: 5 },\n  decision_maker: { yes: 15, unknown: 5, no: 0 },\n  urgency: { now: 15, soon: 10, later: 3, unknown: 5 },\n  request_clarity: { clear: 10, vague: 3 },\n};\nlet score = 0;\nfor (const [k, table] of Object.entries(W)) score += table[s[k]] ?? 0;\n\nlet segment = 'cold';\nif (s.is_spam) { segment = 'spam'; score = 0; }\nelse if (score >= 70) segment = 'hot';\nelse if (score >= 45) segment = 'warm';\n// Бізнес-правило: членство продаємо власнику. Якщо пише не він, максимум теплий.\nif (segment === 'hot' && s.decision_maker === 'no') segment = 'warm';\n\nreturn [{ json: {\n  ...lead,\n  segment,\n  score,\n  signals: {\n    fit: s.fit, business_size: s.business_size, decision_maker: s.decision_maker,\n    urgency: s.urgency, request_clarity: s.request_clarity, is_spam: Boolean(s.is_spam),\n  },\n  summary: s.summary || '',\n  reasons: s.reasons || [],\n  missing_info: s.missing_info || [],\n  company_notes: s.company_notes || '',\n  draft_message: s.draft_message || '',\n} }];"
+      },
+      "id": "523add13-32eb-5f55-8752-1aa443464cab",
+      "name": "Бал і сегмент",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $json;\nreturn [{ json: {\n  ...lead,\n  segment: 'duplicate',\n  score: null,\n  signals: {},\n  summary: 'Повторна заявка з тим самим email.',\n  reasons: [], missing_info: [], company_notes: '', draft_message: '',\n} }];"
+      },
+      "id": "7c842e6c-34c1-5fde-b9f6-9eb02f03dfe0",
+      "name": "Результат: дублікат",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ lead_id: $json.lead_id, segment: $json.segment, score: $json.score, signals: $json.signals, summary: $json.summary, draft_message: $json.draft_message }) }}",
+        "options": {}
+      },
+      "id": "6567f9d5-f4f0-5c41-9815-9c602e3d4eab",
+      "name": "Відповідь на webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2000,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "bb7a922b-9741-5a85-b51e-e159ac18f661",
+              "leftValue": "={{ $json.eval }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cd2a9252-2daa-5360-93b1-f3abfcd1d210",
+      "name": "Тестовий прогін?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Рядок для Google Sheets: однаковий набір колонок для всіх сегментів.\nconst status = {\n  hot: 'Очікує відповіді', warm: 'Очікує відповіді', cold: 'Холодний: без дій',\n  spam: 'Спам', duplicate: 'Дублікат',\n}[$json.segment] || 'Новий';\n\nreturn [{ json: {\n  lead_id: $json.lead_id,\n  received_at: $json.received_at,\n  name: $json.name,\n  email: $json.email,\n  phone: $json.phone,\n  company: $json.company,\n  website: $json.website,\n  niche: $json.niche,\n  team_size: $json.team_size,\n  revenue: $json.revenue,\n  request: $json.request,\n  segment: $json.segment,\n  score: $json.score ?? '',\n  summary: $json.summary,\n  reasons: ($json.reasons || []).join('; '),\n  draft_message: $json.draft_message,\n  status,\n  responded_at: '',\n  final_message: '',\n} }];"
+      },
+      "id": "146f9062-fda7-5018-8949-e709cc682084",
+      "name": "Рядок для таблиці",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5544468b-1892-5867-8dae-77c025227bc5",
+                    "leftValue": "={{ $json.segment }}",
+                    "rightValue": "hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "1c3e44c0-155e-516d-9902-1b7cf3b1a9c2",
+                    "leftValue": "={{ $json.segment }}",
+                    "rightValue": "warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "гарячий / теплий"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "df224ee0-16d4-5cbf-9a38-a2a64f7560c1",
+                    "leftValue": "={{ $json.segment }}",
+                    "rightValue": "cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "e4389101-f6ec-5831-b70e-4c2432acb6d6",
+                    "leftValue": "={{ $json.segment }}",
+                    "rightValue": "spam",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "холодний / спам"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "18b3b241-797d-5fba-9a68-33383ca1d2f6",
+                    "leftValue": "={{ $json.segment }}",
+                    "rightValue": "duplicate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "дублікат"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fcd2f420-ba4c-5132-bd68-35c4a9fc43cc",
+      "name": "Сегмент",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2660,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Налаштування').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "1bc24199-dcf9-5c9f-a292-cdf86e127461",
+      "name": "Записати ліда",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2900,
+        -40
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets (service account)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Налаштування').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "09221089-be41-59d8-93be-ac5e27a3a1af",
+      "name": "Записати без дій",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2900,
+        160
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets (service account)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "text": "=♻️ Повторна заявка\n{{ $json.name }} ({{ $json.email }})\nКомпанія: {{ $json.company || 'не вказано' }}\nПопередня заявка: {{ $('Позначити дублікат').first().json.duplicate_of || 'є в таблиці' }}\n\nЗапит: {{ $json.request }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "606ddb62-c356-5e6f-bd69-d00a637bb58a",
+      "name": "Повідомити про дублікат",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2900,
+        360
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "message": "={{ $('Рядок для таблиці').first().json.segment === 'hot' ? '🔥 Гарячий лід' : '🙂 Теплий лід' }} · {{ $('Рядок для таблиці').first().json.score }}/100\n\n{{ $('Рядок для таблиці').first().json.name }}, {{ $('Рядок для таблиці').first().json.company || 'компанія не вказана' }}\n{{ $('Рядок для таблиці').first().json.email }} {{ $('Рядок для таблиці').first().json.phone }}\n\nСуть: {{ $('Бал і сегмент').first().json.summary }}\nЧому: {{ $('Бал і сегмент').first().json.reasons.join('; ') }}\n{{ $('Бал і сегмент').first().json.missing_info.length ? 'Уточнити: ' + $('Бал і сегмент').first().json.missing_info.join('; ') : '' }}\n\nЧернетка відповіді:\n{{ $('Бал і сегмент').first().json.draft_message }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Надіслати",
+            "disapproveLabel": "✏️ Редагувати"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b6a63ae5-b825-5970-847d-83a4fcf3dbd8",
+      "name": "Погодження в Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3120,
+        -40
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "82c0b56d-f999-50a5-8a5c-6f6d1298daa8",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "047c83ed-8827-512a-8f03-b05150b97e10",
+      "name": "Надіслати як є?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3340,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "message": "=Напишіть свою версію відповіді для {{ $('Рядок для таблиці').first().json.name }}. Чернетка агента була такою:\n\n{{ $('Бал і сегмент').first().json.draft_message }}",
+        "responseType": "freeText",
+        "options": {
+          "messageButtonLabel": "Написати відповідь",
+          "responseFormTitle": "Відповідь лідові",
+          "appendAttribution": false
+        }
+      },
+      "id": "fea8ced3-01bd-58f8-809f-8c2937ad23a6",
+      "name": "Своя версія відповіді",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3560,
+        120
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $('Рядок для таблиці').first().json;\nconst edited = $json.data && typeof $json.data.text === 'string' ? $json.data.text.trim() : '';\nreturn [{ json: {\n  lead_id: row.lead_id,\n  email: row.email,\n  name: row.name,\n  final_message: edited || row.draft_message,\n  status: edited ? 'Відповідь надіслано (з правками)' : 'Відповідь надіслано',\n  responded_at: new Date().toISOString(),\n} }];"
+      },
+      "id": "7c148e3f-9527-5d60-92ae-b03a001fb5ad",
+      "name": "Фінальний текст",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3780,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $('Налаштування').first().json.from_email }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $('Налаштування').first().json.club_name }}: відповідь на вашу заявку",
+        "emailFormat": "text",
+        "text": "={{ $json.final_message }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "3f34bafb-2106-5ca4-9a77-e44a41e17529",
+      "name": "Лист лідові",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        4000,
+        -40
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "",
+          "name": "SMTP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Налаштування').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Фінальний текст').first().json.lead_id }}",
+            "status": "={{ $('Фінальний текст').first().json.status }}",
+            "responded_at": "={{ $('Фінальний текст').first().json.responded_at }}",
+            "final_message": "={{ $('Фінальний текст').first().json.final_message }}"
+          },
+          "matchingColumns": [
+            "lead_id"
+          ],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "responded_at",
+              "displayName": "responded_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_message",
+              "displayName": "final_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "705b8021-5683-50c8-ab9c-166766f87f2e",
+      "name": "Оновити статус",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4220,
+        -40
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets (service account)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI-агент: аналіз заявки",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Формат відповіді (JSON)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Формат відповіді (JSON)": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI-агент: аналіз заявки",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "company_history": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI-агент: аналіз заявки",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "company_website": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI-агент: аналіз заявки",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook заявки": {
+      "main": [
+        [
+          {
+            "node": "Налаштування",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Налаштування": {
+      "main": [
+        [
+          {
+            "node": "Нормалізація",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Нормалізація": {
+      "main": [
+        [
+          {
+            "node": "Пошук дубліката",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Пошук дубліката": {
+      "main": [
+        [
+          {
+            "node": "Позначити дублікат",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Позначити дублікат": {
+      "main": [
+        [
+          {
+            "node": "Дублікат?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Дублікат?": {
+      "main": [
+        [
+          {
+            "node": "Результат: дублікат",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI-агент: аналіз заявки",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI-агент: аналіз заявки": {
+      "main": [
+        [
+          {
+            "node": "Бал і сегмент",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Бал і сегмент": {
+      "main": [
+        [
+          {
+            "node": "Відповідь на webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Результат: дублікат": {
+      "main": [
+        [
+          {
+            "node": "Відповідь на webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Відповідь на webhook": {
+      "main": [
+        [
+          {
+            "node": "Тестовий прогін?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Тестовий прогін?": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Рядок для таблиці",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Рядок для таблиці": {
+      "main": [
+        [
+          {
+            "node": "Сегмент",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Сегмент": {
+      "main": [
+        [
+          {
+            "node": "Записати ліда",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Записати без дій",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Повідомити про дублікат",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Записати ліда": {
+      "main": [
+        [
+          {
+            "node": "Погодження в Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Погодження в Telegram": {
+      "main": [
+        [
+          {
+            "node": "Надіслати як є?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Надіслати як є?": {
+      "main": [
+        [
+          {
+            "node": "Фінальний текст",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Своя версія відповіді",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Своя версія відповіді": {
+      "main": [
+        [
+          {
+            "node": "Фінальний текст",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Фінальний текст": {
+      "main": [
+        [
+          {
+            "node": "Лист лідові",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Лист лідові": {
+      "main": [
+        [
+          {
+            "node": "Оновити статус",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
