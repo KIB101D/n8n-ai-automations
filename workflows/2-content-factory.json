@@ -1,0 +1,645 @@
+{
+  "name": "2. Контент-фабрика",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Контент-фабрика",
+        "formDescription": "Вставте тези або транскрипт ефіру. Агент підготує пост для Telegram, допис для Instagram і email-анонс, а затвердження прийде вам у Telegram.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Тема або назва події",
+              "fieldType": "text",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Тези або транскрипт",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Дата події",
+              "fieldType": "date"
+            },
+            {
+              "fieldLabel": "Посилання на реєстрацію",
+              "fieldType": "text",
+              "placeholder": "https://"
+            },
+            {
+              "fieldLabel": "Тон",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Діловий"
+                  },
+                  {
+                    "option": "Дружній"
+                  },
+                  {
+                    "option": "Натхненний"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "path": "content-factory",
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Готуємо контент. Чернетка прийде вам у Telegram на затвердження."
+            }
+          }
+        }
+      },
+      "id": "40527edb-1ef3-5eb8-8487-feba0f243793",
+      "name": "Тези для контенту",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "content-factory"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31e058da-cc32-5890-8fda-0d2bf2b66958",
+              "name": "sheet_id",
+              "value": "ВСТАВТЕ_ID_GOOGLE_ТАБЛИЦІ",
+              "type": "string"
+            },
+            {
+              "id": "dc095bad-5197-5923-8c11-0c3f1e513587",
+              "name": "telegram_chat_id",
+              "value": "ВСТАВТЕ_ВАШ_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "c23bcd6c-030c-5423-bc15-cd0074a1b34d",
+              "name": "club_name",
+              "value": "Бізнес-клуб",
+              "type": "string"
+            },
+            {
+              "id": "7e436582-e752-5cb8-a6d6-9d1eccadfe48",
+              "name": "audience",
+              "value": "власники малого й середнього бізнесу в Україні, які хочуть масштабуватися",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "fccba57e-bc87-5de2-8cf7-7c332f839704",
+      "name": "Налаштування",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const j = $json;\nconst source = String(j['Тези або транскрипт'] || '').trim();\nreturn [{ json: {\n  topic: String(j['Тема або назва події'] || '').trim(),\n  // Довгий транскрипт обрізаємо, щоб не впертися в ліміт токенів.\n  source: source.length > 12000 ? source.slice(0, 12000) + '…' : source,\n  source_chars: source.length,\n  event_date: j['Дата події'] || '',\n  link: String(j['Посилання на реєстрацію'] || '').trim(),\n  tone: j['Тон'] || 'Діловий',\n  club_name: j.club_name,\n  audience: j.audience,\n} }];"
+      },
+      "id": "e069a1d5-88c4-5247-885f-c3a3a038a9bb",
+      "name": "Підготовка",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ти контент-маркетолог {{ $json.club_name }}. Аудиторія: {{ $json.audience }}.\n\nЗроби з тез нижче три тексти для різних каналів. Тон: {{ $json.tone }}.\nПравила:\n- Тільки факти з тез. Нічого не вигадуй: ні цифр, ні імен спікерів, ні цін.\n- Кожен канал пишеться окремо під свій формат, а не копіює інші.\n- Telegram: сильний перший рядок, 2–4 короткі абзаци, заклик наприкінці.\n- Instagram: історія або інсайт, абзаци, заклик у кінці, хештеги окремим полем.\n- Email: тема, яка хочеться відкрити, і лист з одним чітким закликом.\n{{ $json.link ? '- Посилання на реєстрацію: ' + $json.link + '. Додай його в Telegram і email.' : '- Посилання немає, заклик: написати в коментарях або в особисті.' }}\n{{ $json.event_date ? '- Дата події: ' + $json.event_date : '' }}\n\nТема: {{ $json.topic }}\n\nТези:\n{{ $json.source }}",
+        "hasOutputParser": true
+      },
+      "id": "8e64546a-22ab-52c6-9f76-90bdd7b2370c",
+      "name": "Генерація контенту",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        680,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.7
+        }
+      },
+      "id": "0962cf1a-a249-5e0a-84b2-40d4fd304ada",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        260
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Gemini API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"telegram_post\": {\n      \"type\": \"string\",\n      \"description\": \"Пост для Telegram-каналу, до 900 символів\"\n    },\n    \"instagram_caption\": {\n      \"type\": \"string\",\n      \"description\": \"Допис для Instagram, до 1500 символів, з абзацами\"\n    },\n    \"hashtags\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"3–6 хештегів без пробілів\"\n    },\n    \"email_subject\": {\n      \"type\": \"string\",\n      \"description\": \"Тема листа, до 70 символів\"\n    },\n    \"email_body\": {\n      \"type\": \"string\",\n      \"description\": \"Текст email-анонсу, до 1200 символів\"\n    },\n    \"image_idea\": {\n      \"type\": \"string\",\n      \"description\": \"Одне речення: ідея обкладинки для дизайнера\"\n    }\n  },\n  \"required\": [\n    \"telegram_post\",\n    \"instagram_caption\",\n    \"hashtags\",\n    \"email_subject\",\n    \"email_body\",\n    \"image_idea\"\n  ]\n}",
+        "autoFix": true
+      },
+      "id": "574f6d2f-8733-5965-8603-ca4558ec14e0",
+      "name": "Формат контенту",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        620,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Превʼю для Telegram: усі три канали в одному повідомленні (ліміт Telegram 4096 символів).\nconst c = $json.output;\nconst cut = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);\nconst text = [\n  '📝 Контент на затвердження: ' + $('Підготовка').first().json.topic,\n  '',\n  '▸ TELEGRAM',\n  cut(c.telegram_post, 1000),\n  '',\n  '▸ INSTAGRAM',\n  cut(c.instagram_caption, 1200),\n  c.hashtags.map(h => (h.startsWith('#') ? h : '#' + h)).join(' '),\n  '',\n  '▸ EMAIL',\n  'Тема: ' + c.email_subject,\n  cut(c.email_body, 1000),\n  '',\n  '🎨 Обкладинка: ' + c.image_idea,\n].join('\\n');\nreturn [{ json: { preview: cut(text, 3900), content: c } }];"
+      },
+      "id": "dec4716c-fed0-523f-921d-bb04d68d60bb",
+      "name": "Превʼю",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "message": "={{ $json.preview }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Затвердити",
+            "disapproveLabel": "✏️ Правки"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "94a24d95-ceda-513c-9eef-31794400d890",
+      "name": "Затвердження",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "82c0b56d-f999-50a5-8a5c-6f6d1298daa8",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5a4991d-db78-5bee-9f51-98638b363fe8",
+      "name": "Затверджено?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "message": "Напишіть, що змінити в текстах. Агент перепише і надішле нову версію.",
+        "responseType": "freeText",
+        "options": {
+          "messageButtonLabel": "Написати правки",
+          "responseFormTitle": "Правки до контенту",
+          "appendAttribution": false
+        }
+      },
+      "id": "6356bb74-dced-5463-a43d-09b808dbff4a",
+      "name": "Що змінити?",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        160
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ти контент-маркетолог {{ $('Підготовка').first().json.club_name }}. Онови тексти за правками редактора.\nПравки: {{ $json.data.text }}\n\nПравила: зміни тільки те, про що просять правки, решту залиш. Нічого не вигадуй поза тезами.\n\nПоточні тексти (JSON):\n{{ JSON.stringify($('Генерація контенту').first().json.output) }}\n\nТези, на яких вони побудовані:\n{{ $('Підготовка').first().json.source }}",
+        "hasOutputParser": true
+      },
+      "id": "58753b2b-8a0c-51ef-8652-fcb497e580ee",
+      "name": "Доопрацювання",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1800,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"telegram_post\": {\n      \"type\": \"string\",\n      \"description\": \"Пост для Telegram-каналу, до 900 символів\"\n    },\n    \"instagram_caption\": {\n      \"type\": \"string\",\n      \"description\": \"Допис для Instagram, до 1500 символів, з абзацами\"\n    },\n    \"hashtags\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"3–6 хештегів без пробілів\"\n    },\n    \"email_subject\": {\n      \"type\": \"string\",\n      \"description\": \"Тема листа, до 70 символів\"\n    },\n    \"email_body\": {\n      \"type\": \"string\",\n      \"description\": \"Текст email-анонсу, до 1200 символів\"\n    },\n    \"image_idea\": {\n      \"type\": \"string\",\n      \"description\": \"Одне речення: ідея обкладинки для дизайнера\"\n    }\n  },\n  \"required\": [\n    \"telegram_post\",\n    \"instagram_caption\",\n    \"hashtags\",\n    \"email_subject\",\n    \"email_body\",\n    \"image_idea\"\n  ]\n}",
+        "autoFix": true
+      },
+      "id": "53adcfdf-47cf-5d32-8cb2-2efec9014103",
+      "name": "Формат правок",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1880,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Превʼю для Telegram: усі три канали в одному повідомленні (ліміт Telegram 4096 символів).\nconst c = $json.output;\nconst cut = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);\nconst text = [\n  '📝 Контент на затвердження: ' + $('Підготовка').first().json.topic,\n  '',\n  '▸ TELEGRAM',\n  cut(c.telegram_post, 1000),\n  '',\n  '▸ INSTAGRAM',\n  cut(c.instagram_caption, 1200),\n  c.hashtags.map(h => (h.startsWith('#') ? h : '#' + h)).join(' '),\n  '',\n  '▸ EMAIL',\n  'Тема: ' + c.email_subject,\n  cut(c.email_body, 1000),\n  '',\n  '🎨 Обкладинка: ' + c.image_idea,\n].join('\\n');\nreturn [{ json: { preview: cut(text, 3900), content: c } }];"
+      },
+      "id": "182e2fbf-68d2-5acd-aa60-2c3d07db3aff",
+      "name": "Превʼю правок",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "message": "={{ $json.preview }}",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "✅ Затвердити",
+            "disapproveLabel": "✏️ Правки"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "392ffba6-1b30-54d8-8ea0-e533faf90f7b",
+      "name": "Затвердження правок",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2260,
+        160
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Один запис у контент-план для всіх трьох варіантів фіналу.\nconst prep = $('Підготовка').first().json;\nconst revised = $('Доопрацювання').isExecuted;\nconst content = revised ? $('Доопрацювання').first().json.output : $('Генерація контенту').first().json.output;\nconst approved = $json.data && $json.data.approved === true;\nconst status = approved ? (revised ? 'Затверджено після правок' : 'Затверджено') : 'Чернетка: доробити вручну';\nreturn [{ json: {\n  created_at: new Date().toISOString(),\n  topic: prep.topic,\n  event_date: prep.event_date,\n  telegram_post: content.telegram_post,\n  instagram_caption: content.instagram_caption + '\\n\\n' + content.hashtags.map(h => (h.startsWith('#') ? h : '#' + h)).join(' '),\n  email_subject: content.email_subject,\n  email_body: content.email_body,\n  image_idea: content.image_idea,\n  status,\n} }];"
+      },
+      "id": "1db33562-3834-518d-bd99-1d1e01a7607c",
+      "name": "Рядок контент-плану",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2500,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Налаштування').first().json.sheet_id }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ContentPlan"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "82c0ee5a-7658-55a6-ab32-c35ec5d1e2d1",
+      "name": "Записати в контент-план",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2720,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "",
+          "name": "Google Sheets (service account)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Налаштування').first().json.telegram_chat_id }}",
+        "text": "=📅 Записано в контент-план: {{ $('Рядок контент-плану').first().json.topic }}\nСтатус: {{ $('Рядок контент-плану').first().json.status }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "798102af-7a0c-5255-9bc0-b4b75259e8cc",
+      "name": "Підтвердження",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2940,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Генерація контенту",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Доопрацювання",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Формат контенту",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Формат правок",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Формат контенту": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Генерація контенту",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Формат правок": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Доопрацювання",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Тези для контенту": {
+      "main": [
+        [
+          {
+            "node": "Налаштування",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Налаштування": {
+      "main": [
+        [
+          {
+            "node": "Підготовка",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Підготовка": {
+      "main": [
+        [
+          {
+            "node": "Генерація контенту",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Генерація контенту": {
+      "main": [
+        [
+          {
+            "node": "Превʼю",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Превʼю": {
+      "main": [
+        [
+          {
+            "node": "Затвердження",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Затвердження": {
+      "main": [
+        [
+          {
+            "node": "Затверджено?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Затверджено?": {
+      "main": [
+        [
+          {
+            "node": "Рядок контент-плану",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Що змінити?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Що змінити?": {
+      "main": [
+        [
+          {
+            "node": "Доопрацювання",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Доопрацювання": {
+      "main": [
+        [
+          {
+            "node": "Превʼю правок",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Превʼю правок": {
+      "main": [
+        [
+          {
+            "node": "Затвердження правок",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Затвердження правок": {
+      "main": [
+        [
+          {
+            "node": "Рядок контент-плану",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Рядок контент-плану": {
+      "main": [
+        [
+          {
+            "node": "Записати в контент-план",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Записати в контент-план": {
+      "main": [
+        [
+          {
+            "node": "Підтвердження",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
