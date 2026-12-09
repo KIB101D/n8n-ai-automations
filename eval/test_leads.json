@@ -1,0 +1,128 @@
+[
+  {
+    "id": "T01", "expected": "hot",
+    "name": "Андрій", "email": "andriy@budmaister.ua", "phone": "+380671234501",
+    "company": "БудМайстер", "website": "", "niche": "Будівництво приватних будинків",
+    "team_size": "21–50", "revenue": "$300k–$1M",
+    "request": "Я власник будівельної компанії, у нас 35 людей. Хочу вийти з продажами в Київську та Львівську області, але зараз великі угоди закриваю тільки я, і це стеля. Потрібна система найму менеджерів і контроль воронки. Готовий почати цього місяця."
+  },
+  {
+    "id": "T02", "expected": "hot",
+    "name": "Ірина", "email": "iryna@glowshop.com.ua", "phone": "+380501234502",
+    "company": "Glow Shop", "website": "", "niche": "Інтернет-магазин косметики",
+    "team_size": "6–20", "revenue": "$50k–$300k",
+    "request": "Я співзасновниця інтернет-магазину косметики. Велика плинність менеджерів, за пів року змінили п'ятьох, через це просідають продажі. Хочу вибудувати найм і адаптацію. Плануємо вступити в клуб у січні."
+  },
+  {
+    "id": "T03", "expected": "hot",
+    "name": "Максим", "email": "maksym@devforge.io", "phone": "",
+    "company": "DevForge", "website": "", "niche": "IT-аутсорс",
+    "team_size": "50+", "revenue": "$1M+",
+    "request": "CEO і засновник IT-компанії на 60 людей. Шукаю коло власників, які вже будували C-level команду: як віддати операційку і не втратити якість. Хочу приєднатися якнайшвидше."
+  },
+  {
+    "id": "T04", "expected": "hot",
+    "name": "Оксана", "email": "oksana@smakuyu.ua", "phone": "+380931234504",
+    "company": "Смакую", "website": "", "niche": "Мережа ресторанів",
+    "team_size": "21–50", "revenue": "$300k–$1M",
+    "request": "Маю три ресторани, 40 працівників. Виручка росте, а прибуток ні. Хочу розібратися з собівартістю, процесами і звітністю, щоб керувати цифрами. Готова почати зараз."
+  },
+  {
+    "id": "T05", "expected": "hot",
+    "name": "Віктор", "email": "viktor@cargoline.ua", "phone": "+380671234505",
+    "company": "CargoLine", "website": "", "niche": "Логістика",
+    "team_size": "6–20", "revenue": "$300k–$1M",
+    "request": "Власник логістичної компанії. Усі продажі тримаються на мені особисто. Хочу за 1–2 місяці запустити відділ продажів з керівником і зрозумілими KPI."
+  },
+  {
+    "id": "T06", "expected": "warm",
+    "name": "Софія", "email": "sofia@linestudio.ua", "phone": "",
+    "company": "Line Studio", "website": "", "niche": "Дизайн інтер'єрів",
+    "team_size": "2–5", "revenue": "До $50k",
+    "request": "У мене невелика дизайн-студія, нас четверо. Хочу зрозуміти, як рости в більші проєкти і стабільний потік клієнтів. Поки просто дізнаюся формат клубу, рішення прийматиму пізніше."
+  },
+  {
+    "id": "T07", "expected": "warm",
+    "name": "Наталія", "email": "natalia.marketing@agroplus.ua", "phone": "",
+    "company": "АгроПлюс", "website": "", "niche": "Агро",
+    "team_size": "21–50", "revenue": "$1M+",
+    "request": "Я маркетолог у компанії АгроПлюс. Наш директор шукає спільноту підприємців для обміну досвідом з масштабування. Можна отримати презентацію клубу, щоб я йому передала?"
+  },
+  {
+    "id": "T08", "expected": "warm",
+    "name": "Роман", "email": "roman@codekids.school", "phone": "",
+    "company": "CodeKids", "website": "", "niche": "Онлайн-школа програмування для дітей",
+    "team_size": "6–20", "revenue": "",
+    "request": "Власник онлайн-школи. Хочеться розвиватися і нових знайомств із підприємцями."
+  },
+  {
+    "id": "T09", "expected": "warm",
+    "name": "Людмила", "email": "ludmyla.buh@gmail.com", "phone": "",
+    "company": "", "website": "", "niche": "Бухгалтерський супровід ФОП",
+    "team_size": "2–5", "revenue": "До $50k",
+    "request": "Веду бухгалтерський бізнес, у команді троє. Хочу навчитися залучати клієнтів системно, а не тільки через рекомендації. Думаю про клуб на наступний рік."
+  },
+  {
+    "id": "T10", "expected": "warm",
+    "name": "Денис", "email": "denys@fitpro.ua", "phone": "",
+    "company": "FitPro", "website": "", "niche": "Фітнес-клуби",
+    "team_size": "6–20", "revenue": "Не хочу вказувати",
+    "request": "Скільки коштує членство?"
+  },
+  {
+    "id": "T11", "expected": "cold",
+    "name": "Артем", "email": "artem.student@ukr.net", "phone": "",
+    "company": "", "website": "", "niche": "",
+    "team_size": "Тільки я", "revenue": "",
+    "request": "Я студент, колись хочу відкрити свій бізнес. Цікаво послухати підприємців."
+  },
+  {
+    "id": "T12", "expected": "cold",
+    "name": "Катерина", "email": "kateryna.sales@gmail.com", "phone": "",
+    "company": "", "website": "", "niche": "",
+    "team_size": "", "revenue": "",
+    "request": "Працюю менеджеркою з продажів у компанії, хочу ментора, щоб вирости до керівника відділу."
+  },
+  {
+    "id": "T13", "expected": "cold",
+    "name": "Олег", "email": "oleg1990@gmail.com", "phone": "",
+    "company": "", "website": "", "niche": "",
+    "team_size": "Тільки я", "revenue": "",
+    "request": "Хочу свою справу, але не знаю яку і грошей поки немає. Підкажете ідею?"
+  },
+  {
+    "id": "T14", "expected": "cold",
+    "name": "Влад", "email": "vlad.startup@gmail.com", "phone": "",
+    "company": "", "website": "", "niche": "Мобільний застосунок",
+    "team_size": "Тільки я", "revenue": "",
+    "request": "Маю ідею застосунку, шукаю інвестора на старт. Продукту ще немає."
+  },
+  {
+    "id": "T15", "expected": "spam",
+    "name": "SEO Pro", "email": "sales@seo-pro-agency.biz", "phone": "",
+    "company": "SEO Pro", "website": "", "niche": "",
+    "team_size": "", "revenue": "",
+    "request": "Пропонуємо просування вашого сайту в ТОП Google за 30 днів. Знижка 50% для вашого клубу, напишіть нам!"
+  },
+  {
+    "id": "T16", "expected": "spam",
+    "name": "Павло", "email": "pavlo.job@gmail.com", "phone": "",
+    "company": "", "website": "", "niche": "",
+    "team_size": "", "revenue": "",
+    "request": "Добрий день, шукаю роботу менеджером з продажів, резюме можу надіслати."
+  },
+  {
+    "id": "T17", "expected": "spam",
+    "name": "test", "email": "test@test.com", "phone": "",
+    "company": "", "website": "", "niche": "",
+    "team_size": "", "revenue": "",
+    "request": "asdf asdf test"
+  },
+  {
+    "id": "T18", "expected": "duplicate",
+    "name": "Олена", "email": "olena@kavarnia.ua", "phone": "",
+    "company": "Кав'ярні «Зерно»", "website": "", "niche": "Кав'ярні",
+    "team_size": "6–20", "revenue": "$50k–$300k",
+    "request": "Надсилаю заявку ще раз, бо мені так і не відповіли."
+  }
+]
