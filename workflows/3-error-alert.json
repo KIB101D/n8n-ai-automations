@@ -1,0 +1,94 @@
+{
+  "name": "3. Сповіщення про помилки",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c05ba5ff-ed30-5896-8252-f367ed0e86f0",
+      "name": "Помилка у воркфлоу",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dc095bad-5197-5923-8c11-0c3f1e513587",
+              "name": "telegram_chat_id",
+              "value": "ВСТАВТЕ_ВАШ_CHAT_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "3ef0b7c2-b1ef-57c9-9070-6d0d2141b5fd",
+      "name": "Налаштування",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.telegram_chat_id }}",
+        "text": "=❌ Помилка у воркфлоу «{{ $json.workflow.name }}»\nВузол: {{ $json.execution.lastNodeExecuted || 'невідомо' }}\nПомилка: {{ $json.execution.error.message }}\n{{ $json.execution.url ? 'Деталі: ' + $json.execution.url : '' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "4580fbbf-5ec0-59c1-b27f-058e833ad00f",
+      "name": "Повідомити в Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram Bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Помилка у воркфлоу": {
+      "main": [
+        [
+          {
+            "node": "Налаштування",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Налаштування": {
+      "main": [
+        [
+          {
+            "node": "Повідомити в Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
