@@ -12,10 +12,7 @@
       "name": "Webhook заявки",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
-      "position": [
-        0,
-        100
-      ],
+      "position": [0, 100],
       "webhookId": "lead-webhook"
     },
     {
@@ -61,10 +58,7 @@
       "name": "Налаштування",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        220,
-        100
-      ]
+      "position": [220, 100]
     },
     {
       "parameters": {
@@ -74,10 +68,7 @@
       "name": "Нормалізація",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        440,
-        100
-      ]
+      "position": [440, 100]
     },
     {
       "parameters": {
@@ -106,10 +97,7 @@
       "name": "Пошук дубліката",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
-      "position": [
-        660,
-        100
-      ],
+      "position": [660, 100],
       "credentials": {
         "googleApi": {
           "id": "",
@@ -126,10 +114,7 @@
       "name": "Позначити дублікат",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        880,
-        100
-      ]
+      "position": [880, 100]
     },
     {
       "parameters": {
@@ -160,10 +145,7 @@
       "name": "Дублікат?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        1100,
-        100
-      ]
+      "position": [1100, 100]
     },
     {
       "parameters": {
@@ -179,17 +161,14 @@
       "name": "AI-агент: аналіз заявки",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
-      "position": [
-        1400,
-        160
-      ],
+      "position": [1400, 160],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-3.5-flash-lite",
         "options": {
           "temperature": 0.2
         }
@@ -198,10 +177,7 @@
       "name": "Gemini",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
-      "position": [
-        1260,
-        400
-      ],
+      "position": [1260, 400],
       "credentials": {
         "googlePalmApi": {
           "id": "",
@@ -219,10 +195,7 @@
       "name": "Формат відповіді (JSON)",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
-      "position": [
-        1560,
-        400
-      ]
+      "position": [1560, 400]
     },
     {
       "parameters": {
@@ -253,10 +226,7 @@
       "name": "company_history",
       "type": "n8n-nodes-base.googleSheetsTool",
       "typeVersion": 4.7,
-      "position": [
-        1300,
-        560
-      ],
+      "position": [1300, 560],
       "credentials": {
         "googleApi": {
           "id": "",
@@ -283,10 +253,7 @@
       "name": "company_website",
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.3,
-      "position": [
-        1480,
-        560
-      ]
+      "position": [1480, 560]
     },
     {
       "parameters": {
@@ -296,10 +263,7 @@
       "name": "Бал і сегмент",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1760,
-        160
-      ]
+      "position": [1760, 160]
     },
     {
       "parameters": {
@@ -309,10 +273,7 @@
       "name": "Результат: дублікат",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        1400,
-        -100
-      ]
+      "position": [1400, -100]
     },
     {
       "parameters": {
@@ -324,10 +285,7 @@
       "name": "Відповідь на webhook",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [
-        2000,
-        100
-      ]
+      "position": [2000, 100]
     },
     {
       "parameters": {
@@ -358,10 +316,7 @@
       "name": "Тестовий прогін?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        2220,
-        100
-      ]
+      "position": [2220, 100]
     },
     {
       "parameters": {
@@ -371,10 +326,7 @@
       "name": "Рядок для таблиці",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        2440,
-        120
-      ]
+      "position": [2440, 120]
     },
     {
       "parameters": {
@@ -478,10 +430,7 @@
       "name": "Сегмент",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
-      "position": [
-        2660,
-        120
-      ]
+      "position": [2660, 120]
     },
     {
       "parameters": {
@@ -509,10 +458,7 @@
       "name": "Записати ліда",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
-      "position": [
-        2900,
-        -40
-      ],
+      "position": [2900, -40],
       "credentials": {
         "googleApi": {
           "id": "",
@@ -546,10 +492,7 @@
       "name": "Записати без дій",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
-      "position": [
-        2900,
-        160
-      ],
+      "position": [2900, 160],
       "credentials": {
         "googleApi": {
           "id": "",
@@ -569,10 +512,7 @@
       "name": "Повідомити про дублікат",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        2900,
-        360
-      ],
+      "position": [2900, 360],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -601,10 +541,7 @@
       "name": "Погодження в Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        3120,
-        -40
-      ],
+      "position": [3120, -40],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -641,10 +578,7 @@
       "name": "Надіслати як є?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        3340,
-        -40
-      ]
+      "position": [3340, -40]
     },
     {
       "parameters": {
@@ -662,10 +596,7 @@
       "name": "Своя версія відповіді",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        3560,
-        120
-      ],
+      "position": [3560, 120],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -681,10 +612,7 @@
       "name": "Фінальний текст",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        3780,
-        -40
-      ]
+      "position": [3780, -40]
     },
     {
       "parameters": {
@@ -701,10 +629,7 @@
       "name": "Лист лідові",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [
-        4000,
-        -40
-      ],
+      "position": [4000, -40],
       "credentials": {
         "smtp": {
           "id": "",
@@ -734,9 +659,7 @@
             "responded_at": "={{ $('Фінальний текст').first().json.responded_at }}",
             "final_message": "={{ $('Фінальний текст').first().json.final_message }}"
           },
-          "matchingColumns": [
-            "lead_id"
-          ],
+          "matchingColumns": ["lead_id"],
           "schema": [
             {
               "id": "lead_id",
@@ -782,10 +705,7 @@
       "name": "Оновити статус",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
-      "position": [
-        4220,
-        -40
-      ],
+      "position": [4220, -40],
       "credentials": {
         "googleApi": {
           "id": "",

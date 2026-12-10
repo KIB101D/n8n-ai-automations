@@ -61,10 +61,7 @@
       "name": "Тези для контенту",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.7,
-      "position": [
-        0,
-        0
-      ],
+      "position": [0, 0],
       "webhookId": "content-factory"
     },
     {
@@ -104,10 +101,7 @@
       "name": "Налаштування",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [
-        220,
-        0
-      ]
+      "position": [220, 0]
     },
     {
       "parameters": {
@@ -117,10 +111,7 @@
       "name": "Підготовка",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        440,
-        0
-      ]
+      "position": [440, 0]
     },
     {
       "parameters": {
@@ -132,17 +123,14 @@
       "name": "Генерація контенту",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
-      "position": [
-        680,
-        0
-      ],
+      "position": [680, 0],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-3.5-flash-lite",
         "options": {
           "temperature": 0.7
         }
@@ -151,10 +139,7 @@
       "name": "Gemini",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
-      "position": [
-        760,
-        260
-      ],
+      "position": [760, 260],
       "credentials": {
         "googlePalmApi": {
           "id": "",
@@ -172,10 +157,7 @@
       "name": "Формат контенту",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
-      "position": [
-        620,
-        260
-      ]
+      "position": [620, 260]
     },
     {
       "parameters": {
@@ -185,10 +167,7 @@
       "name": "Превʼю",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        920,
-        0
-      ]
+      "position": [920, 0]
     },
     {
       "parameters": {
@@ -211,10 +190,7 @@
       "name": "Затвердження",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        1140,
-        0
-      ],
+      "position": [1140, 0],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -251,10 +227,7 @@
       "name": "Затверджено?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
-      "position": [
-        1360,
-        0
-      ]
+      "position": [1360, 0]
     },
     {
       "parameters": {
@@ -272,10 +245,7 @@
       "name": "Що змінити?",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        1580,
-        160
-      ],
+      "position": [1580, 160],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -293,10 +263,7 @@
       "name": "Доопрацювання",
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
-      "position": [
-        1800,
-        160
-      ],
+      "position": [1800, 160],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000
@@ -311,10 +278,7 @@
       "name": "Формат правок",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
-      "position": [
-        1880,
-        420
-      ]
+      "position": [1880, 420]
     },
     {
       "parameters": {
@@ -324,10 +288,7 @@
       "name": "Превʼю правок",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        2040,
-        160
-      ]
+      "position": [2040, 160]
     },
     {
       "parameters": {
@@ -350,10 +311,7 @@
       "name": "Затвердження правок",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        2260,
-        160
-      ],
+      "position": [2260, 160],
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -369,10 +327,7 @@
       "name": "Рядок контент-плану",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        2500,
-        0
-      ]
+      "position": [2500, 0]
     },
     {
       "parameters": {
@@ -400,10 +355,7 @@
       "name": "Записати в контент-план",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
-      "position": [
-        2720,
-        0
-      ],
+      "position": [2720, 0],
       "credentials": {
         "googleApi": {
           "id": "",
@@ -423,10 +375,7 @@
       "name": "Підтвердження",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
-      "position": [
-        2940,
-        0
-      ],
+      "position": [2940, 0],
       "credentials": {
         "telegramApi": {
           "id": "",
