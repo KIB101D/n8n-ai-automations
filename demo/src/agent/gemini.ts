@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { ApiError, FunctionCallingConfigMode, GoogleGenAI, type Content } from "@google/genai";
 import type { Lang } from "@/i18n/lang";
 import { GEMINI } from "./config";
@@ -12,14 +13,16 @@ export class BusyError extends Error {}
 
 const TRANSIENT = new Set([429, 500, 503, 504]);
 
-/** One model turn, moving on to the fallback models when a model is overloaded. */
+/** One model turn. An overloaded model gives way to the fallback ones, then the main model gets a second chance. */
 export function geminiTurns(apiKey: string, lang: Lang): NextTurn {
   const systemInstruction = AGENT_TEXTS[lang].system;
   const tools = [{ functionDeclarations: declarations(lang) }];
   const ai = new GoogleGenAI({ apiKey });
   return async (contents, { mustSubmit, signal }) => {
-    for (const model of [GEMINI.model, ...GEMINI.fallbackModels]) {
+    const models = [GEMINI.model, ...GEMINI.fallbackModels, GEMINI.model];
+    for (const [attempt, model] of models.entries()) {
       try {
+        if (attempt === models.length - 1) await sleep(GEMINI.retryPauseMs, undefined, { signal });
         const res = await ai.models.generateContent({
           model,
           contents,
@@ -44,7 +47,7 @@ export function geminiTurns(apiKey: string, lang: Lang): NextTurn {
         if (signal.aborted) throw err;
         const transient = err instanceof ApiError ? TRANSIENT.has(err.status) : /timed? ?out|abort|fetch failed/i.test(String(err));
         if (!transient) throw err;
-        console.warn(`${model} is unavailable`, err instanceof ApiError ? err.status : err);
+        console.warn(`${model} is unavailable`, err instanceof ApiError ? err.status : "no answer in time");
       }
     }
     throw new BusyError("all models are unavailable");

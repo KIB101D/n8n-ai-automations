@@ -9,7 +9,10 @@ export const GEMINI = {
   /** Tried in order when the main model is overloaded or out of quota. */
   fallbackModels: list(process.env.GEMINI_FALLBACK_MODELS),
   temperature: 0.2,
-  callTimeoutMs: 20_000,
+  /** A healthy call takes a few seconds, so a hanging one is dropped early. Gemini accepts 10 s or more. */
+  callTimeoutMs: 12_000,
+  /** Pause before the last attempt, which goes back to the main model. */
+  retryPauseMs: 1_000,
 };
 
 export const LIMITS = {
