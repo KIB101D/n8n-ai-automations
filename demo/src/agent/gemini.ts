@@ -1,7 +1,8 @@
 import { ApiError, FunctionCallingConfigMode, GoogleGenAI, type Content } from "@google/genai";
+import type { Lang } from "@/i18n/lang";
 import { GEMINI } from "./config";
-import { SYSTEM_PROMPT } from "./prompt";
-import { DECLARATIONS, SUBMIT } from "./tools";
+import { AGENT_TEXTS } from "./prompt";
+import { SUBMIT, declarations } from "./tools";
 
 export type Call = { id?: string; name: string; args: Record<string, unknown> };
 export type Turn = { content: Content; calls: Call[]; model: string };
@@ -12,7 +13,9 @@ export class BusyError extends Error {}
 const TRANSIENT = new Set([429, 500, 503, 504]);
 
 /** One model turn, moving on to the fallback models when a model is overloaded. */
-export function geminiTurns(apiKey: string): NextTurn {
+export function geminiTurns(apiKey: string, lang: Lang): NextTurn {
+  const systemInstruction = AGENT_TEXTS[lang].system;
+  const tools = [{ functionDeclarations: declarations(lang) }];
   const ai = new GoogleGenAI({ apiKey });
   return async (contents, { mustSubmit, signal }) => {
     for (const model of [GEMINI.model, ...GEMINI.fallbackModels]) {
@@ -23,9 +26,9 @@ export function geminiTurns(apiKey: string): NextTurn {
           config: {
             abortSignal: signal,
             httpOptions: { timeout: GEMINI.callTimeoutMs },
-            systemInstruction: SYSTEM_PROMPT,
+            systemInstruction,
             temperature: GEMINI.temperature,
-            tools: [{ functionDeclarations: DECLARATIONS }],
+            tools,
             toolConfig: {
               functionCallingConfig: {
                 mode: FunctionCallingConfigMode.ANY,

@@ -2,21 +2,27 @@
   {
     "lead_id": "L-SEED-1",
     "received_at": "2026-11-20T10:15:00.000Z",
-    "name": "Олена",
     "email": "olena@kavarnia.ua",
-    "company": "Кав'ярні «Зерно»",
-    "request": "Маю дві кав'ярні, хочу відкрити третю і навести лад у фінансах.",
     "segment": "warm",
-    "status": "Очікує відповіді"
+    "name": { "en": "Olena", "uk": "Олена" },
+    "company": { "en": "Zerno Coffee", "uk": "Кав'ярні «Зерно»" },
+    "request": {
+      "en": "I have two coffee shops, want to open a third and get the finances in order.",
+      "uk": "Маю дві кав'ярні, хочу відкрити третю і навести лад у фінансах."
+    },
+    "status": { "en": "Waiting for a reply", "uk": "Очікує відповіді" }
   },
   {
     "lead_id": "L-SEED-2",
     "received_at": "2026-11-25T16:40:00.000Z",
-    "name": "Тарас",
     "email": "taras@printlab.ua",
-    "company": "PrintLab",
-    "request": "Шукаю досвід інших власників у побудові відділу продажів.",
     "segment": "hot",
-    "status": "Відповідь надіслано"
+    "name": { "en": "Taras", "uk": "Тарас" },
+    "company": { "en": "PrintLab", "uk": "PrintLab" },
+    "request": {
+      "en": "Looking for other owners' experience of building a sales team.",
+      "uk": "Шукаю досвід інших власників у побудові відділу продажів."
+    },
+    "status": { "en": "Reply sent", "uk": "Відповідь надіслано" }
   }
 ]

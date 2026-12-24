@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { AgentEvent, Result } from "@/agent/types";
 import { EXAMPLES } from "@/data/examples";
+import { DICTIONARIES, errorText } from "@/i18n/dictionary";
+import type { Lang } from "@/i18n/lang";
 import { LeadFormPanel, type LeadForm } from "./lead-form";
 import { ManagerCard } from "./manager-card";
 import { Tally } from "./tally";
@@ -22,9 +24,14 @@ async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<Agen
   }
 }
 
-export function Demo() {
-  const [exampleId, setExampleId] = useState<string | null>(EXAMPLES[0].id);
-  const [lead, setLead] = useState<LeadForm>(EXAMPLES[0].lead);
+/** An error whose message is already a sentence for the visitor. */
+class Shown extends Error {}
+
+export function Demo({ lang }: { lang: Lang }) {
+  const dict = DICTIONARIES[lang];
+  const examples = EXAMPLES[lang];
+  const [exampleId, setExampleId] = useState<string | null>(examples[0].id);
+  const [lead, setLead] = useState<LeadForm>(examples[0].lead);
   const [run, setRun] = useState<Run | null>(null);
   const [runId, setRunId] = useState(0);
   const abort = useRef<AbortController | null>(null);
@@ -50,24 +57,24 @@ export function Demo() {
       const res = await fetch("/api/qualify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(lead),
+        body: JSON.stringify({ ...lead, lang }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
-        const { message } = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(message ?? "Сервер не відповів. Спробуйте ще раз.");
+        const { code, minutes } = (await res.json().catch(() => ({ code: "failed" }))) as { code?: string; minutes?: number };
+        throw new Shown(errorText(dict, code, minutes));
       }
       let finished = false;
       for await (const e of readLines(res.body)) {
-        if (e.type === "error") throw new Error(e.message);
+        if (e.type === "error") throw new Shown(errorText(dict, e.code));
         if (e.type === "result") finished = true;
         patch((r) => ({ ...r, events: [...r.events, e] }));
       }
-      if (!finished) throw new Error("З'єднання обірвалося. Спробуйте ще раз.");
+      if (!finished) throw new Shown(dict.errors.dropped);
       patch((r) => ({ ...r, running: false }));
     } catch (err) {
       if (controller.signal.aborted) return;
-      const message = err instanceof TypeError ? "Немає з'єднання із сервером. Перевірте інтернет і спробуйте ще раз." : (err as Error).message;
+      const message = err instanceof Shown ? err.message : dict.errors.offline;
       patch((r) => ({ ...r, running: false, error: message }));
     }
   }
@@ -78,12 +85,13 @@ export function Demo() {
   return (
     <div className="desk">
       <LeadFormPanel
+        lang={lang}
         lead={lead}
         exampleId={exampleId}
         running={run?.running ?? false}
         onPick={(id) => {
           setExampleId(id);
-          setLead(EXAMPLES.find((e) => e.id === id)!.lead);
+          setLead(examples.find((e) => e.id === id)!.lead);
         }}
         onChange={(next) => {
           setExampleId(null);
@@ -95,28 +103,28 @@ export function Demo() {
       <div className="output" ref={output}>
         {!run && (
           <div className="empty">
-            <p>Тут з&apos;явиться кожен крок: що агент вирішив перевірити, що знайшов і як із цього склався бал.</p>
+            <p>{dict.trace.placeholder}</p>
           </div>
         )}
-        {run && <Trace events={run.events} running={run.running} />}
+        {run && <Trace events={run.events} running={run.running} dict={dict} />}
         {run?.error && (
           <div className="error" role="alert">
             <p>{run.error}</p>
-            <button type="button" onClick={start}>Спробувати ще раз</button>
+            <button type="button" onClick={start}>{dict.errors.retry}</button>
           </div>
         )}
         {run && result && (
           <div className="verdict" key={runId}>
-            <Tally result={result} />
-            <ManagerCard result={result} name={run.lead.name} email={run.lead.email} company={run.lead.company} />
+            <Tally result={result} dict={dict} />
+            <ManagerCard dict={dict} result={result} name={run.lead.name} email={run.lead.email} company={run.lead.company} />
             {result.analysis && (
               <details>
-                <summary>Що повернула модель</summary>
+                <summary>{dict.result.raw}</summary>
                 <pre>{JSON.stringify(result.analysis, null, 2)}</pre>
               </details>
             )}
             {done && done.modelCalls > 0 && (
-              <p className="quiet">Увесь шлях зайняв {(done.ms / 1000).toFixed(1).replace(".", ",")} с, звернень до моделі: {done.modelCalls}.</p>
+              <p className="quiet">{dict.result.total(done.ms / 1000, done.modelCalls)}</p>
             )}
           </div>
         )}

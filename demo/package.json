@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts"
+    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
+    "eval:uk": "tsx --env-file-if-exists=.env.local scripts/eval.ts uk"
   },
   "dependencies": {
     "@fontsource-variable/golos-text": "^5.3.1",

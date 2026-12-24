@@ -1,8 +1,10 @@
 import type { FunctionDeclaration } from "@google/genai";
 import { z } from "zod";
+import type { Lang } from "@/i18n/lang";
 import { findByCompany } from "./history";
-import { Analysis, type Lead } from "./types";
-import { readWebsite } from "./website";
+import { AGENT_TEXTS } from "./prompt";
+import { Analysis, type Lead, type ToolNote } from "./types";
+import type { readWebsite } from "./website";
 
 /** Gemini reads a subset of JSON Schema, so keywords outside it are dropped; Zod still enforces them on the answer. */
 const DROPPED = new Set(["$schema", "additionalProperties", "default", "minLength", "maxLength"]);
@@ -15,25 +17,16 @@ const toSchema = (schema: z.ZodType) => strip(z.toJSONSchema(schema, { io: "inpu
 
 export const SUBMIT = "submit_analysis";
 
-export const DECLARATIONS: FunctionDeclaration[] = [
-  {
-    name: "company_history",
-    description: "Знаходить попередні заявки від компанії з такою ж назвою в таблиці лідів.",
-    parametersJsonSchema: toSchema(z.object({ company: z.string().describe("Назва компанії точно як у заявці") })),
-  },
-  {
-    name: "company_website",
-    description: "Читає текст сайту компанії, щоб зрозуміти, чим вона займається. Відкриває лише сайт із заявки.",
-    parametersJsonSchema: toSchema(z.object({ url: z.string().describe("Повна адреса сайту компанії з https://") })),
-  },
-  {
-    name: SUBMIT,
-    description: "Передає остаточний аналіз заявки.",
-    parametersJsonSchema: toSchema(Analysis),
-  },
-];
+export function declarations(lang: Lang): FunctionDeclaration[] {
+  const d = AGENT_TEXTS[lang].tools;
+  return [
+    { name: "company_history", description: d.history, parametersJsonSchema: toSchema(z.object({ company: z.string().describe(d.company) })) },
+    { name: "company_website", description: d.website, parametersJsonSchema: toSchema(z.object({ url: z.string().describe(d.url) })) },
+    { name: SUBMIT, description: d.submit, parametersJsonSchema: toSchema(Analysis) },
+  ];
+}
 
-export type ToolOutcome = { input: string; ok: boolean; note: string; response: Record<string, unknown> };
+export type ToolOutcome = { input: string; ok: boolean; note: ToolNote; response: Record<string, unknown> };
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 200) : "");
 const host = (raw: string) => {
@@ -44,20 +37,20 @@ const host = (raw: string) => {
   }
 };
 
+type Context = { lead: Lead; lang: Lang; signal?: AbortSignal; read: typeof readWebsite };
+
 export async function runTool(
   name: "company_history" | "company_website",
   args: Record<string, unknown>,
-  lead: Lead,
-  signal?: AbortSignal,
-  read = readWebsite,
+  { lead, lang, signal, read }: Context,
 ): Promise<ToolOutcome> {
   if (name === "company_history") {
     const company = text(args.company);
-    const found = findByCompany(company);
+    const found = findByCompany(company, lang);
     return {
       input: company,
       ok: true,
-      note: found.length ? `Знайдено попередніх заявок: ${found.length}` : "Ця компанія ще не писала",
+      note: { code: "history", count: found.length },
       // Emails of other people stay on the server.
       response: { leads: found.map(({ received_at, name, request, segment, status }) => ({ received_at, name, request, segment, status })) },
     };
@@ -66,11 +59,10 @@ export async function runTool(
   const url = text(args.url);
   // The model picks the argument, so hold it to the site the visitor gave.
   if (!lead.website || host(url) !== host(lead.website)) {
-    const note = "Можна відкрити лише сайт із заявки";
-    return { input: url, ok: false, note, response: { error: note } };
+    return { input: url, ok: false, note: { code: "other_site" }, response: { error: AGENT_TEXTS[lang].replies.otherSite } };
   }
   const site = await read(url, signal);
   return site.ok
-    ? { input: url, ok: true, note: `Прочитано символів: ${site.text.length}`, response: { text: site.text } }
-    : { input: url, ok: false, note: `Не вийшло: ${site.reason}`, response: { error: site.reason } };
+    ? { input: url, ok: true, note: { code: "site", chars: site.text.length }, response: { text: site.text } }
+    : { input: url, ok: false, note: { code: "site_failed", problem: site.problem }, response: { error: AGENT_TEXTS[lang].site[site.problem] } };
 }

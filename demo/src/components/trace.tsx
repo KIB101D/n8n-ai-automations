@@ -1,38 +1,31 @@
 import type { AgentEvent } from "@/agent/types";
-
-const sec = (ms: number) => (ms < 100 ? "миттєво" : `${(ms / 1000).toFixed(1).replace(".", ",")} с`);
-
-const TOOL = {
-  company_history: "Агент вирішив пошукати компанію в минулих заявках",
-  company_website: "Агент вирішив відкрити сайт компанії",
-};
+import type { Dictionary } from "@/i18n/dictionary";
 
 type Row = { who: "agent" | "code"; title: string; note?: string; time?: string; bad?: boolean };
 
-function toRow(e: AgentEvent): Row | null {
+function toRow(e: AgentEvent, dict: Dictionary): Row | null {
+  const t = dict.trace;
+  const time = (ms: number) => (ms < 100 ? t.instant : t.seconds(ms / 1000));
   switch (e.type) {
     case "duplicate_check":
-      return {
-        who: "code",
-        title: "Код перевірив, чи писали з цієї пошти",
-        note: e.found ? "Така заявка вже є, модель не потрібна" : "Нова пошта, передаємо агенту",
-        time: sec(e.ms),
-      };
-    case "tool":
-      return { who: "agent", title: TOOL[e.name], note: `${e.input ? `«${e.input}». ` : ""}${e.note}`, time: sec(e.ms), bad: !e.ok };
+      return { who: "code", title: t.duplicateCheck, note: e.found ? t.known : t.fresh, time: time(e.ms) };
+    case "tool": {
+      const note = t.note(e.note, (p) => dict.site[p]);
+      return { who: "agent", title: t.tools[e.name], note: e.input ? `${e.input}. ${note}` : note, time: time(e.ms), bad: !e.ok };
+    }
     case "correction":
-      return { who: "code", title: "Код відхилив відповідь і попросив виправити", note: `Не за схемою: ${e.problems.map((p) => p.split(":")[0]).join(", ")}`, bad: true };
+      return { who: "code", title: t.corrected, note: t.fields(e.problems.map((p) => p.split(":")[0]).join(", ")), bad: true };
     case "analysis":
-      return { who: "agent", title: "Агент оцінив п'ять сигналів і написав чернетку", note: e.model, time: sec(e.ms) };
+      return { who: "agent", title: t.analysed, note: e.model, time: time(e.ms) };
     case "result":
-      return e.result.segment === "duplicate" || e.result.segment === "spam" ? null : { who: "code", title: "Код порахував бал", note: "Модель бала не бачить і змінити не може" };
+      return e.result.parts.length ? { who: "code", title: t.scored, note: t.scoredNote } : null;
     default:
       return null;
   }
 }
 
-export function Trace({ events, running }: { events: AgentEvent[]; running: boolean }) {
-  const rows = events.map(toRow).filter((r) => r !== null);
+export function Trace({ events, running, dict }: { events: AgentEvent[]; running: boolean; dict: Dictionary }) {
+  const rows = events.map((e) => toRow(e, dict)).filter((r) => r !== null);
   const waiting = running && events.at(-1)?.type !== "result";
   return (
     <ol className="trace" aria-live="polite">
@@ -47,7 +40,9 @@ export function Trace({ events, running }: { events: AgentEvent[]; running: bool
       ))}
       {waiting && (
         <li className="waiting" data-who="agent">
-          <div><strong>{events.length < 2 ? "Відкриваю заявку" : "Агент думає, що робити далі"}</strong></div>
+          <div>
+            <strong>{events.length < 2 ? dict.trace.opening : dict.trace.thinking}</strong>
+          </div>
         </li>
       )}
     </ol>

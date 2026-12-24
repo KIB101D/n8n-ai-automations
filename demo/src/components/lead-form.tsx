@@ -2,6 +2,8 @@
 
 import { REVENUES, TEAM_SIZES } from "@/agent/types";
 import { EXAMPLES } from "@/data/examples";
+import { DICTIONARIES } from "@/i18n/dictionary";
+import type { Lang } from "@/i18n/lang";
 
 export type LeadForm = {
   name: string;
@@ -15,6 +17,7 @@ export type LeadForm = {
 };
 
 type Props = {
+  lang: Lang;
   lead: LeadForm;
   exampleId: string | null;
   running: boolean;
@@ -23,7 +26,8 @@ type Props = {
   onSubmit: () => void;
 };
 
-export function LeadFormPanel({ lead, exampleId, running, onPick, onChange, onSubmit }: Props) {
+export function LeadFormPanel({ lang, lead, exampleId, running, onPick, onChange, onSubmit }: Props) {
+  const t = DICTIONARIES[lang].form;
   const bind = (key: keyof LeadForm) => ({
     id: key,
     name: key,
@@ -41,8 +45,8 @@ export function LeadFormPanel({ lead, exampleId, running, onPick, onChange, onSu
       }}
     >
       <fieldset className="examples">
-        <legend>Готові заявки</legend>
-        {EXAMPLES.map((ex) => (
+        <legend>{t.examples}</legend>
+        {EXAMPLES[lang].map((ex) => (
           <button key={ex.id} type="button" aria-pressed={ex.id === exampleId} disabled={running} onClick={() => onPick(ex.id)}>
             {ex.label}
           </button>
@@ -50,52 +54,50 @@ export function LeadFormPanel({ lead, exampleId, running, onPick, onChange, onSu
       </fieldset>
 
       <div className="field">
-        <label htmlFor="request">Запит</label>
-        <textarea {...bind("request")} rows={6} maxLength={1500} required placeholder="Хто ви, який бізнес і що хочете змінити" />
+        <label htmlFor="request">{t.request}</label>
+        <textarea {...bind("request")} rows={6} maxLength={1500} required placeholder={t.placeholder} />
       </div>
       <div className="pair">
         <div className="field">
-          <label htmlFor="name">Ім&apos;я</label>
+          <label htmlFor="name">{t.name}</label>
           <input {...bind("name")} maxLength={80} required autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t.email}</label>
           <input {...bind("email")} type="email" maxLength={120} required autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="company">Компанія</label>
+          <label htmlFor="company">{t.company}</label>
           <input {...bind("company")} maxLength={120} autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="niche">Ніша</label>
+          <label htmlFor="niche">{t.niche}</label>
           <input {...bind("niche")} maxLength={120} autoComplete="off" />
         </div>
         <div className="field wide">
-          <label htmlFor="website">Сайт</label>
+          <label htmlFor="website">{t.website}</label>
           <input {...bind("website")} maxLength={200} inputMode="url" autoComplete="off" />
         </div>
         <div className="field">
-          <label htmlFor="team_size">Розмір команди</label>
+          <label htmlFor="team_size">{t.team}</label>
           <select {...bind("team_size")}>
-            <option value="">Не вказано</option>
-            {TEAM_SIZES.map((v) => <option key={v}>{v}</option>)}
+            <option value="">{t.empty}</option>
+            {TEAM_SIZES[lang].map((v) => <option key={v}>{v}</option>)}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="revenue">Річний оборот</label>
+          <label htmlFor="revenue">{t.revenue}</label>
           <select {...bind("revenue")}>
-            <option value="">Не вказано</option>
-            {REVENUES.map((v) => <option key={v}>{v}</option>)}
+            <option value="">{t.empty}</option>
+            {REVENUES[lang].map((v) => <option key={v}>{v}</option>)}
           </select>
         </div>
       </div>
 
       <button className="primary" disabled={running}>
-        {running ? "Агент працює" : "Віддати агенту"}
+        {running ? t.running : t.submit}
       </button>
-      <p className="hint">
-        Заявка нікуди не зберігається, листи не надсилаються. Текст обробляє Gemini, тому краще без справжніх особистих даних.
-      </p>
+      <p className="hint">{t.hint}</p>
     </form>
   );
 }

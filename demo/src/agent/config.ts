@@ -4,12 +4,6 @@ const list = (value: string | undefined) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export const CLUB = {
-  name: "Бізнес-клуб",
-  offer:
-    "Членство для власників бізнесу: мастермайнди, розбори кейсів, консультації з масштабування, найму, продажів і процесів, офлайн-зустрічі підприємців.",
-};
-
 export const GEMINI = {
   model: process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite",
   /** Tried in order when the main model is overloaded or out of quota. */

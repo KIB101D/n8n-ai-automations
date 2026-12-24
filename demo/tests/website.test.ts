@@ -13,7 +13,7 @@ test.each(["file:///etc/passwd", "ftp://a.ua", "http://127.0.0.1/", "http://2130
 );
 
 test("a name that resolves to a private address is refused", async () => {
-  expect(await readWebsite("http://localhost/")).toEqual({ ok: false, reason: "адреса закрита для демо" });
+  expect(await readWebsite("http://localhost/")).toEqual({ ok: false, problem: "blocked" });
 });
 
 test("page text keeps the content and drops scripts, menus and footers", () => {

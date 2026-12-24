@@ -3,12 +3,13 @@ import { expect, test, vi } from "vitest";
 import { qualify } from "@/agent/agent";
 import type { Call, NextTurn } from "@/agent/gemini";
 import { LeadInput, type AgentEvent } from "@/agent/types";
+import type { Lang } from "@/i18n/lang";
 
 const good = {
   is_spam: false, fit: "high", business_size: "medium", decision_maker: "yes", urgency: "now", request_clarity: "clear",
-  summary: "Власник", reasons: ["35 людей"], draft_message: "Вітаю!",
+  summary: "Owner", reasons: ["35 people"], draft_message: "Hello!",
 };
-const lead = (over = {}) => LeadInput.parse({ name: "Андрій", email: "a@b.ua", company: "PrintLab", request: "Хочу відділ продажів", ...over });
+const lead = (over = {}) => LeadInput.parse({ name: "Andrii", email: "a@b.ua", company: "PrintLab", request: "I want a sales team", ...over });
 
 /** Plays back scripted turns and records what the agent sent and asked for. */
 function script(...turns: Call[][]) {
@@ -20,9 +21,9 @@ function script(...turns: Call[][]) {
   };
   return { next, seen };
 }
-async function run(l: ReturnType<typeof lead>, next: NextTurn, read?: Parameters<typeof qualify>[1]["read"]) {
+async function run(l: ReturnType<typeof lead>, next: NextTurn, read?: Parameters<typeof qualify>[1]["read"], lang: Lang = "en") {
   const events: AgentEvent[] = [];
-  for await (const e of qualify(l, { next, read })) events.push(e);
+  for await (const e of qualify(l, { next, read, lang })) events.push(e);
   return events;
 }
 const last = (seen: { contents: Content[] }[]) => JSON.stringify(seen.at(-1)!.contents.at(-1));
@@ -38,7 +39,7 @@ test("tool results go back to the model without other people's emails", async ()
   const { next, seen } = script([{ name: "company_history", args: { company: "printlab" } }], [{ name: "submit_analysis", args: good }]);
   const events = await run(lead(), next);
   expect(events.map((e) => e.type)).toEqual(["duplicate_check", "thinking", "tool", "thinking", "analysis", "result"]);
-  expect(last(seen)).toContain("побудові відділу продажів");
+  expect(last(seen)).toContain("building a sales team");
   expect(last(seen)).not.toContain("taras@");
 });
 
@@ -59,7 +60,7 @@ test("an analysis sent together with a tool call has to be repeated", async () =
 });
 
 test("only the site from the lead can be opened", async () => {
-  const read = vi.fn(async () => ({ ok: true as const, text: "Друкарня" }));
+  const read = vi.fn(async () => ({ ok: true as const, text: "Print shop" }));
   const { next } = script(
     [{ name: "company_website", args: { url: "https://evil.example/" } }],
     [{ name: "company_website", args: { url: "https://www.printlab.ua/about" } }],
@@ -75,4 +76,11 @@ test("a repeated call is answered from memory, and the loop ends", async () => {
   await expect(run(lead(), next)).rejects.toThrow("step limit");
   expect(seen).toHaveLength(6);
   expect(seen.map((s) => s.mustSubmit)).toEqual([false, false, false, false, true, true]);
+});
+
+test("the Ukrainian version reads the same history in Ukrainian", async () => {
+  const { next, seen } = script([{ name: "company_history", args: { company: "Zerno Coffee" } }], [{ name: "submit_analysis", args: good }]);
+  await run(lead(), next, undefined, "uk");
+  expect(JSON.stringify(seen[0].contents)).toContain("Запит: ");
+  expect(last(seen)).toContain("дві кав'ярні");
 });

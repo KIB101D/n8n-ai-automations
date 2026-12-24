@@ -14,7 +14,7 @@ services:
     volumes:
       - n8n_data:/home/node/.n8n
 
-  # Безкоштовний тунель без реєстрації: дає публічний HTTPS для кнопок у Telegram і форм.
+  # Free tunnel, no sign-up: gives public HTTPS for the Telegram buttons and the forms.
   tunnel:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped

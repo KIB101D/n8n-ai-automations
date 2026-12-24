@@ -26,6 +26,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nowrap { white-space: nowrap; }
 .quiet, .hint { color: var(--soft); font-size: 0.9375rem; }
 
+.lang { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+.lang a { padding: 0.625rem 0; }
 .intro { display: grid; gap: 1rem; margin-bottom: clamp(1.75rem, 4vw, 3rem); }
 .intro p { max-width: 40rem; font-size: 1.0625rem; color: var(--soft); }
 

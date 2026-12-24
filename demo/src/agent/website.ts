@@ -3,6 +3,7 @@ import { BlockList, isIP, type LookupFunction } from "node:net";
 import { parse } from "node-html-parser";
 import { Agent, fetch } from "undici";
 import { LIMITS } from "./config";
+import type { SiteProblem } from "./types";
 
 /**
  * A visitor chooses the address and the server opens it, so this is where SSRF
@@ -28,13 +29,17 @@ export function isPublicAddress(ip: string): boolean {
   return false;
 }
 
-class SiteError extends Error {}
+class SiteError extends Error {
+  constructor(readonly problem: SiteProblem) {
+    super(problem);
+  }
+}
 
 const safeLookup: LookupFunction = (hostname, options, callback) => {
   dnsLookup(hostname, { ...options, all: true }, (err, addresses) => {
     if (err) return callback(err, "", 0);
     const ok = addresses.filter((a) => isPublicAddress(a.address));
-    if (!ok.length) return callback(new SiteError("адреса закрита для демо"), "", 0);
+    if (!ok.length) return callback(new SiteError("blocked"), "", 0);
     if (options.all) return callback(null, ok);
     callback(null, ok[0].address, ok[0].family);
   });
@@ -47,13 +52,13 @@ export function checkUrl(raw: string): URL {
   try {
     url = new URL(raw);
   } catch {
-    throw new SiteError("некоректна адреса");
+    throw new SiteError("bad_url");
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new SiteError("некоректна адреса");
-  if (url.port || url.username || url.password) throw new SiteError("некоректна адреса");
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new SiteError("bad_url");
+  if (url.port || url.username || url.password) throw new SiteError("bad_url");
   // IP literals skip DNS, so they never reach safeLookup.
   const host = url.hostname.replace(/^\[|\]$/g, "");
-  if (isIP(host) && !isPublicAddress(host)) throw new SiteError("адреса закрита для демо");
+  if (isIP(host) && !isPublicAddress(host)) throw new SiteError("blocked");
   return url;
 }
 
@@ -76,7 +81,7 @@ async function readCapped(body: AsyncIterable<Uint8Array>): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-export type SiteResult = { ok: true; text: string } | { ok: false; reason: string };
+export type SiteResult = { ok: true; text: string } | { ok: false; problem: SiteProblem };
 
 export async function readWebsite(raw: string, signal?: AbortSignal): Promise<SiteResult> {
   const timeout = AbortSignal.timeout(LIMITS.siteTimeoutMs);
@@ -98,16 +103,16 @@ export async function readWebsite(raw: string, signal?: AbortSignal): Promise<Si
       const isHtml = /text\/html|application\/xhtml/i.test(res.headers.get("content-type") ?? "");
       if (!res.ok || !isHtml || !res.body) {
         await res.body?.cancel();
-        return { ok: false, reason: res.ok ? "це не вебсторінка" : `сайт відповів кодом ${res.status}` };
+        return { ok: false, problem: res.ok ? "not_html" : "http_error" };
       }
       const text = htmlToText(await readCapped(res.body));
-      return text ? { ok: true, text } : { ok: false, reason: "на сторінці немає тексту" };
+      return text ? { ok: true, text } : { ok: false, problem: "empty" };
     }
-    return { ok: false, reason: "забагато переадресацій" };
+    return { ok: false, problem: "redirects" };
   } catch (err) {
     if (signal?.aborted) throw err;
     const known = [err, (err as { cause?: unknown })?.cause].find((e) => e instanceof SiteError);
-    if (known) return { ok: false, reason: (known as SiteError).message };
-    return { ok: false, reason: timeout.aborted ? "сайт не відповів вчасно" : "сайт не відкрився" };
+    if (known) return { ok: false, problem: (known as SiteError).problem };
+    return { ok: false, problem: timeout.aborted ? "timeout" : "failed" };
   }
 }

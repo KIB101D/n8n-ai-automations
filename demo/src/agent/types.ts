@@ -1,20 +1,29 @@
 import { z } from "zod";
+import type { Lang } from "@/i18n/lang";
 
-export const TEAM_SIZES = ["Тільки я", "2–5", "6–20", "21–50", "50+"] as const;
-export const REVENUES = ["До $50k", "$50k–$300k", "$300k–$1M", "$1M+", "Не хочу вказувати"] as const;
+export const TEAM_SIZES: Record<Lang, string[]> = {
+  en: ["Just me", "2–5", "6–20", "21–50", "50+"],
+  uk: ["Тільки я", "2–5", "6–20", "21–50", "50+"],
+};
+export const REVENUES: Record<Lang, string[]> = {
+  en: ["Under $50k", "$50k–$300k", "$300k–$1M", "$1M+", "Prefer not to say"],
+  uk: ["До $50k", "$50k–$300k", "$300k–$1M", "$1M+", "Не хочу вказувати"],
+};
+const optionOf = (options: Record<Lang, string[]>) =>
+  z.string().default("").refine((v) => v === "" || Object.values(options).flat().includes(v), "invalid");
 
 const short = (max: number) => z.string().trim().max(max).default("");
 
-/** Everything a visitor can send. Length caps keep one request cheap. */
+/** Everything a visitor can send. Length caps keep one request cheap; messages are codes the page translates. */
 export const LeadInput = z.object({
-  name: z.string().trim().min(1, "Вкажіть ім'я").max(80),
-  email: z.string().trim().toLowerCase().max(120).pipe(z.email("Перевірте email")),
+  name: z.string().trim().min(1, "name_required").max(80),
+  email: z.string().trim().toLowerCase().max(120).pipe(z.email("email_invalid")),
   company: short(120),
   website: short(200).transform((v) => (v && !/^https?:\/\//i.test(v) ? `https://${v}` : v)),
   niche: short(120),
-  team_size: z.enum(TEAM_SIZES).or(z.literal("")).default(""),
-  revenue: z.enum(REVENUES).or(z.literal("")).default(""),
-  request: z.string().trim().min(1, "Напишіть запит").max(1500, "Запит довший за 1500 символів"),
+  team_size: optionOf(TEAM_SIZES),
+  revenue: optionOf(REVENUES),
+  request: z.string().trim().min(1, "request_required").max(1500, "request_too_long"),
 });
 export type Lead = z.infer<typeof LeadInput>;
 
@@ -64,12 +73,20 @@ export type Result = {
   duplicateOf: Pick<PastLead, "lead_id" | "received_at" | "request"> | null;
 };
 
+export type SiteProblem = "bad_url" | "blocked" | "not_html" | "http_error" | "empty" | "redirects" | "timeout" | "failed";
+
+export type ToolNote =
+  | { code: "history"; count: number }
+  | { code: "site"; chars: number }
+  | { code: "site_failed"; problem: SiteProblem }
+  | { code: "other_site" };
+
 /** What the page shows while the agent works, one JSON object per line. */
 export type AgentEvent =
   | { type: "duplicate_check"; found: boolean; ms: number }
   | { type: "thinking"; step: number }
-  | { type: "tool"; name: "company_history" | "company_website"; input: string; ok: boolean; note: string; ms: number }
+  | { type: "tool"; name: "company_history" | "company_website"; input: string; ok: boolean; note: ToolNote; ms: number }
   | { type: "correction"; problems: string[] }
   | { type: "analysis"; model: string; ms: number }
   | { type: "result"; result: Result; ms: number; modelCalls: number }
-  | { type: "error"; message: string };
+  | { type: "error"; code: "busy" | "failed" };

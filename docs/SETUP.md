@@ -1,39 +1,41 @@
-# Запуск з нуля
+**English** · [Українською](SETUP.uk.md)
 
-Усе безкоштовне: n8n у Docker, тунель Cloudflare без реєстрації, Gemini на безкоштовному ключі, Google Sheets через сервісний акаунт.
+# Setup from scratch
 
-## 1. Google таблиця
+Everything is free: n8n in Docker, a Cloudflare tunnel without sign-up, Gemini on a free key, Google Sheets through a service account.
 
-1. Створіть порожню Google таблицю.
-2. Файл → Імпорт → Завантажити → `sheets/Leads.csv` → «Вставити нові аркуші». Перейменуйте аркуш на `Leads`.
-3. Те саме для `sheets/ContentPlan.csv`, аркуш `ContentPlan`.
-4. Скопіюйте ID таблиці з адреси: `https://docs.google.com/spreadsheets/d/ЦЕ_ID/edit`.
+## 1. Google Sheet
 
-У `Leads` уже є два «старі» ліди. Один із них потрібен тестовому прогону, щоб перевірити дублікати.
+1. Create an empty Google Sheet.
+2. File → Import → Upload → `sheets/Leads.csv` → "Insert new sheet(s)". Rename the sheet to `Leads`.
+3. Do the same for `sheets/ContentPlan.csv`, sheet name `ContentPlan`.
+4. Copy the spreadsheet ID from the address: `https://docs.google.com/spreadsheets/d/THIS_ID/edit`.
 
-## 2. Сервісний акаунт Google
+`Leads` already contains two "old" leads. The evaluation needs one of them to check duplicates.
 
-1. [console.cloud.google.com](https://console.cloud.google.com) → новий проєкт.
-2. APIs & Services → Library → увімкніть **Google Sheets API** і **Google Drive API**.
-3. IAM & Admin → Service Accounts → Create. Ролі не потрібні.
-4. Відкрийте акаунт → Keys → Add key → JSON. Завантажиться файл з ключем.
-5. Поділіться таблицею з email сервісного акаунта (`...@...iam.gserviceaccount.com`) з правом «Редактор».
+## 2. Google service account
 
-## 3. Telegram-бот
+1. [console.cloud.google.com](https://console.cloud.google.com) → new project.
+2. APIs & Services → Library → enable **Google Sheets API** and **Google Drive API**.
+3. IAM & Admin → Service Accounts → Create. No roles are needed.
+4. Open the account → Keys → Add key → JSON. A key file will be downloaded.
+5. Share the spreadsheet with the service account email (`...@...iam.gserviceaccount.com`) as an Editor.
 
-1. Напишіть [@BotFather](https://t.me/BotFather) → `/newbot` → збережіть токен.
-2. Напишіть своєму боту `/start`, інакше він не зможе вам писати.
-3. Дізнайтеся свій chat ID, наприклад через [@userinfobot](https://t.me/userinfobot).
+## 3. Telegram bot
 
-## 4. Ключ Gemini
+1. Message [@BotFather](https://t.me/BotFather) → `/newbot` → save the token.
+2. Send `/start` to your bot, otherwise it cannot write to you.
+3. Find your chat ID, for example with [@userinfobot](https://t.me/userinfobot).
+
+## 4. Gemini key
 
 [aistudio.google.com/apikey](https://aistudio.google.com/apikey) → Create API key.
 
-## 5. Пошта (для відповідей лідам)
+## 5. Email (for replies to leads)
 
-Для Gmail потрібна двофакторна автентифікація і [пароль застосунку](https://myaccount.google.com/apppasswords). SMTP: `smtp.gmail.com`, порт `465`, SSL увімкнено.
+Gmail needs two-factor authentication and an [app password](https://myaccount.google.com/apppasswords). SMTP: `smtp.gmail.com`, port `465`, SSL on.
 
-## 6. Запуск n8n і тунелю
+## 6. Start n8n and the tunnel
 
 ```bash
 cp .env.example .env
@@ -41,47 +43,47 @@ docker compose up -d tunnel
 docker compose logs tunnel | grep trycloudflare.com
 ```
 
-Скопіюйте адресу `https://....trycloudflare.com` у `.env` як `WEBHOOK_URL` (зі слешем у кінці), потім:
+Copy the `https://....trycloudflare.com` address into `.env` as `WEBHOOK_URL` (with a trailing slash), then:
 
 ```bash
 docker compose up -d n8n
 ```
 
-n8n відкриється на [localhost:5678](http://localhost:5678). Створіть акаунт власника.
+n8n opens at [localhost:5678](http://localhost:5678). Create the owner account.
 
-> Тунель потрібен для кнопок у Telegram: Telegram не відкриває посилання на `localhost`. Адреса швидкого тунелю змінюється після перезапуску контейнера `tunnel`, тоді оновіть `WEBHOOK_URL` і перезапустіть `n8n`.
+> The tunnel is needed for the buttons in Telegram: Telegram does not open links to `localhost`. The address of a quick tunnel changes when the `tunnel` container restarts; update `WEBHOOK_URL` and restart `n8n` when that happens.
 
-## 7. Облікові дані в n8n
+## 7. Credentials in n8n
 
-Створіть їх **до імпорту** і назвіть саме так, тоді воркфлоу підхоплять їх автоматично:
+Create them **before the import** and use exactly these names, then the workflows will pick them up automatically:
 
-| Назва | Тип у n8n | Що вписати |
+| Name | Type in n8n | What to enter |
 | --- | --- | --- |
-| `Gemini API` | Google Gemini(PaLM) Api | ключ з кроку 4 |
-| `Google Sheets (service account)` | Google Service Account API | `client_email` і `private_key` з JSON кроку 2 |
-| `Telegram Bot` | Telegram API | токен з кроку 3 |
-| `SMTP` | SMTP | дані з кроку 5 |
+| `Gemini API` | Google Gemini(PaLM) Api | the key from step 4 |
+| `Google Sheets (service account)` | Google Service Account API | `client_email` and `private_key` from the JSON in step 2 |
+| `Telegram Bot` | Telegram API | the token from step 3 |
+| `SMTP` | SMTP | the details from step 5 |
 
-## 8. Імпорт воркфлоу
+## 8. Import the workflows
 
-Workflows → Import from File, по черзі всі файли з `workflows/`.
+Workflows → Import from File, one by one, all files from `workflows/`.
 
-У кожному вузлі **«Налаштування»** вкажіть ID таблиці, свій chat ID і email відправника.
+In every node called **`Налаштування`** (Settings), enter the spreadsheet ID, your chat ID and the sender's email.
 
-У воркфлоу 0, 1 і 2: Settings → Error workflow → `3. Сповіщення про помилки`.
+In workflows 0, 1 and 2: Settings → Error workflow → `3. Сповіщення про помилки` (Error alerts).
 
-Опублікуйте (Publish) воркфлоу 0, 1 і 2.
+Publish workflows 0, 1 and 2.
 
-## 9. Перевірка
+## 9. Check
 
-- Форма заявки: `WEBHOOK_URL` + `form/lead-form`
-- Контент-фабрика: `WEBHOOK_URL` + `form/content-factory`
-- Тестовий прогін агента (нічого не пише в таблицю і Telegram):
+- Application form: `WEBHOOK_URL` + `form/lead-form`
+- Content factory: `WEBHOOK_URL` + `form/content-factory`
+- Evaluation of the agent (writes nothing to the sheet or Telegram):
 
 ```bash
 python3 eval/run_eval.py
 ```
 
-Звіт збережеться в `eval/results.md`.
+The report is saved to `eval/results.md`.
 
-Якщо Gemini відповідає помилкою про модель, виберіть іншу доступну модель у вузлі `Gemini`. Якщо впираєтеся в ліміти безкоштовного тарифу, збільште паузу: `python3 eval/run_eval.py --pause 8`.
+If Gemini answers with an error about the model, pick another available model in the `Gemini` node. If you hit the free plan limits, make the pause longer: `python3 eval/run_eval.py --pause 8`.

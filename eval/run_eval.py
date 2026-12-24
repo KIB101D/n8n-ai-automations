@@ -1,11 +1,12 @@
-"""Тестовий прогін агента кваліфікації лідів.
+"""Evaluation of the lead qualification agent.
 
-Надсилає заявки з test_leads.json на webhook воркфлоу з прапорцем eval=true
-(воркфлоу відповідає результатом і нічого не пише в таблицю й Telegram),
-порівнює сегмент агента з ручною розміткою і зберігає звіт у results.md.
+Sends the leads from test_leads.json to the workflow webhook with eval=true
+(the workflow answers with the result and writes nothing to the sheet or
+Telegram), compares the agent's segment with the manual label and saves a
+report to results.md.
 
-Запуск:  python3 eval/run_eval.py [--url http://localhost:5678/webhook/lead]
-Потрібен лише Python 3.8+, без сторонніх бібліотек.
+Usage:  python3 eval/run_eval.py [--url http://localhost:5678/webhook/lead]
+Needs only Python 3.8+, no third-party packages.
 """
 import argparse
 import json
@@ -16,7 +17,6 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 LABELS = ["hot", "warm", "cold", "spam", "duplicate"]
-UA = {"hot": "гарячий", "warm": "теплий", "cold": "холодний", "spam": "спам", "duplicate": "дублікат"}
 
 
 def post(url, payload, timeout):
@@ -34,7 +34,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://localhost:5678/webhook/lead")
     ap.add_argument("--timeout", type=int, default=120)
-    ap.add_argument("--pause", type=float, default=4.0, help="пауза між заявками, щоб не впертися в ліміти безкоштовного Gemini")
+    ap.add_argument("--pause", type=float, default=4.0, help="pause between leads, to stay within the free Gemini limits")
     args = ap.parse_args()
 
     leads = json.loads((HERE / "test_leads.json").read_text(encoding="utf-8"))
@@ -51,7 +51,7 @@ def main():
         dt = time.time() - t0
         ok = got == lead["expected"]
         rows.append({"id": lead["id"], "expected": lead["expected"], "got": got, "score": score, "sec": dt, "ok": ok, "err": err})
-        print(f"[{i:02}/{len(leads)}] {lead['id']} очікували={lead['expected']:<9} агент={got:<9} бал={score if score is not None else '-':<4} {'✓' if ok else '✗'} {dt:.1f}с {err}")
+        print(f"[{i:02}/{len(leads)}] {lead['id']} expected={lead['expected']:<9} agent={got:<9} score={score if score is not None else '-':<4} {'✓' if ok else '✗'} {dt:.1f}s {err}")
         if i < len(leads):
             time.sleep(args.pause)
 
@@ -62,28 +62,28 @@ def main():
     confusion = Counter((r["expected"], r["got"]) for r in rows)
 
     lines = [
-        "# Результати тестового прогону",
+        "# Evaluation results",
         "",
-        f"Дата: {time.strftime('%Y-%m-%d %H:%M')}  ",
-        f"Заявок: {total}  ",
-        f"Збіг з ручною розміткою: **{correct}/{total}** ({correct / total:.0%})  ",
-        f"Помилок виконання: {errors}  ",
-        f"Середній час обробки однієї заявки: {avg:.1f} с",
+        f"Date: {time.strftime('%Y-%m-%d %H:%M')}  ",
+        f"Leads: {total}  ",
+        f"Match with manual labels: **{correct}/{total}** ({correct / total:.0%})  ",
+        f"Failed runs: {errors}  ",
+        f"Average time per lead: {avg:.1f} s",
         "",
-        "## Матриця збігів",
+        "## Confusion matrix",
         "",
-        "Рядки: як розмітив я вручну. Стовпці: що вирішив агент.",
+        "Rows: how I labelled the lead by hand. Columns: what the agent decided.",
         "",
-        "| | " + " | ".join(UA[l] for l in LABELS) + " |",
+        "| | " + " | ".join(LABELS) + " |",
         "|---|" + "---|" * len(LABELS),
     ]
     for e in LABELS:
-        lines.append(f"| **{UA[e]}** | " + " | ".join(str(confusion.get((e, g), 0) or "·") for g in LABELS) + " |")
-    lines += ["", "## Кожна заявка", "", "| ID | Очікували | Агент | Бал | Час, с | |", "|---|---|---|---|---|---|"]
+        lines.append(f"| **{e}** | " + " | ".join(str(confusion.get((e, g), 0) or "·") for g in LABELS) + " |")
+    lines += ["", "## Every lead", "", "| ID | Expected | Agent | Score | Time, s | |", "|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['id']} | {UA.get(r['expected'], r['expected'])} | {UA.get(r['got'], r['got'])} | {r['score'] if r['score'] is not None else '-'} | {r['sec']:.1f} | {'✓' if r['ok'] else '✗ ' + r['err']} |")
+        lines.append(f"| {r['id']} | {r['expected']} | {r['got']} | {r['score'] if r['score'] is not None else '-'} | {r['sec']:.1f} | {'✓' if r['ok'] else '✗ ' + r['err']} |")
     (HERE / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"\nЗбіг: {correct}/{total} ({correct / total:.0%}). Звіт: eval/results.md")
+    print(f"\nMatch: {correct}/{total} ({correct / total:.0%}). Report: eval/results.md")
 
 
 if __name__ == "__main__":
