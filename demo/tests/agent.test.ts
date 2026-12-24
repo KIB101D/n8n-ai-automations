@@ -79,8 +79,17 @@ test("a repeated call is answered from memory, and the loop ends", async () => {
 });
 
 test("the Ukrainian version reads the same history in Ukrainian", async () => {
-  const { next, seen } = script([{ name: "company_history", args: { company: "Zerno Coffee" } }], [{ name: "submit_analysis", args: good }]);
+  const { next, seen } = script([{ name: "company_history", args: { company: "Zerno Coffee" } }], [{ name: "submit_analysis", args: { ...good, summary: "Власниця двох кав'ярень", reasons: ["6–20 людей"] } }]);
   await run(lead(), next, undefined, "uk");
   expect(JSON.stringify(seen[0].contents)).toContain("Запит: ");
   expect(last(seen)).toContain("дві кав'ярні");
+});
+
+test("a draft in the wrong language goes back to the model", async () => {
+  const wrong = { ...good, draft_message: "Привет, Роман! Спасибо за заявку в бизнес-клуб." };
+  const { next, seen } = script([{ name: "submit_analysis", args: wrong }], [{ name: "submit_analysis", args: good }]);
+  const events = await run(lead({ name: "Roman", request: "I own an online school. I would like to grow." }), next);
+  expect(events.find((e) => e.type === "correction")).toMatchObject({ problems: [expect.stringContaining("draft_message")] });
+  expect(last(seen)).toContain("same language as the request");
+  expect(events.at(-1)).toMatchObject({ result: { analysis: { draft_message: "Hello!" } } });
 });

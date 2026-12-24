@@ -3,6 +3,7 @@ import type { Lang } from "@/i18n/lang";
 import { LIMITS } from "./config";
 import type { NextTurn } from "./gemini";
 import { findByEmail } from "./history";
+import { wrongLanguage } from "./language";
 import { AGENT_TEXTS, leadPrompt } from "./prompt";
 import { scoreLead } from "./score";
 import { SUBMIT, runTool } from "./tools";
@@ -64,7 +65,9 @@ export async function* qualify(lead: Lead, { next, lang, signal, read = readWebs
           continue;
         }
         const parsed = Analysis.safeParse(call.args);
-        if (parsed.success) {
+        // On the last turn a finished analysis is worth more than the right language.
+        const wrong = parsed.success && step < LIMITS.maxSteps ? wrongLanguage(lead.request, parsed.data, lang) : [];
+        if (parsed.success && !wrong.length) {
           yield { type: "analysis", model: turn.model, ms: turnMs };
           yield {
             type: "result",
@@ -74,7 +77,9 @@ export async function* qualify(lead: Lead, { next, lang, signal, read = readWebs
           };
           return;
         }
-        const problems = describe(parsed.error.issues);
+        const problems = parsed.success
+          ? wrong.map((field) => `${field}: ${field === "summary" ? replies.notesLanguage : replies.draftLanguage}`)
+          : describe(parsed.error.issues);
         yield { type: "correction", problems };
         answer(call, { error: replies.invalid, problems });
         continue;

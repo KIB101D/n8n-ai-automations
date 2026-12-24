@@ -9,7 +9,10 @@ type AgentTexts = {
   system: string;
   tools: { history: string; company: string; website: string; url: string; submit: string };
   lead: { title: string; name: string; company: string; website: string; niche: string; team: string; revenue: string; request: string; missing: string };
-  replies: { toolsFirst: string; invalid: string; unknownTool: string; limit: string; callFunction: string; otherSite: string };
+  replies: Record<
+    "toolsFirst" | "invalid" | "draftLanguage" | "notesLanguage" | "unknownTool" | "limit" | "callFunction" | "otherSite",
+    string
+  >;
   site: Record<SiteProblem, string>;
 };
 
@@ -39,7 +42,7 @@ const uk: AgentTexts = {
 - reasons: до 3 коротких фактів із заявки, на які ти спирався.
 - missing_info: чого бракує, щоб краще оцінити ліда (може бути порожнім).
 - company_notes: що корисного знайшов інструментами (або порожній рядок).
-- draft_message: чернетка першої відповіді лідові від імені менеджера клубу. Мовою заявки, звертайся на ім'я, до 600 символів. Покажи, що зрозумів його запит, коротко скажи, чим клуб може допомогти саме в цьому, і запропонуй коротку зустріч-знайомство на 15–20 хвилин. Без вигаданих фактів, цін і обіцянок. Для спаму поверни порожній рядок.`,
+- draft_message: чернетка першої відповіді лідові від імені менеджера клубу. Пиши тією мовою, якою написано текст у полі «Запит»: на український запит українською, на англійський англійською. Ім'я, пошта, країна чи минулі заявки мову не визначають. Звертайся на ім'я, до 600 символів. Покажи, що зрозумів його запит, коротко скажи, чим клуб може допомогти саме в цьому, і запропонуй коротку зустріч-знайомство на 15–20 хвилин. Без вигаданих фактів, цін і обіцянок. Для спаму поверни порожній рядок.`,
   tools: {
     history: "Знаходить попередні заявки від компанії з такою ж назвою в таблиці лідів.",
     company: "Назва компанії точно як у заявці",
@@ -51,6 +54,8 @@ const uk: AgentTexts = {
   replies: {
     toolsFirst: "Спочатку врахуй результати інструментів, потім передай аналіз ще раз.",
     invalid: "Відповідь не пройшла перевірку. Виправ поля і передай ще раз.",
+    draftLanguage: "напиши чернетку тією ж мовою, що й текст запиту",
+    notesLanguage: "напиши summary, reasons, missing_info і company_notes українською",
     unknownTool: "Такого інструмента немає.",
     limit: "Ліміт викликів вичерпано. Передай аналіз із тим, що є.",
     callFunction: "Виклич одну з доступних функцій.",
@@ -94,7 +99,7 @@ Fields for people (write all of them in English, except draft_message):
 - reasons: up to 3 short facts from the application that you relied on.
 - missing_info: what is missing to judge the lead better (may be empty).
 - company_notes: anything useful the tools found (or an empty string).
-- draft_message: a draft of the first reply to the lead from a club manager. In the language of the application, addressing the person by name, up to 600 characters. Show that you understood the request, say briefly how the club can help with exactly this, and suggest a short 15–20 minute introductory call. No made-up facts, prices or promises. For spam return an empty string.`,
+- draft_message: a draft of the first reply to the lead from a club manager. Write it in the language of the text in the Request field: an English request gets an English reply, a Ukrainian one gets a Ukrainian reply. The name, email, country or earlier applications do not decide the language. Address the person by name, up to 600 characters. Show that you understood the request, say briefly how the club can help with exactly this, and suggest a short 15–20 minute introductory call. No made-up facts, prices or promises. For spam return an empty string.`,
   tools: {
     history: "Finds earlier applications from a company with the same name in the leads table.",
     company: "Company name exactly as in the application",
@@ -106,6 +111,8 @@ Fields for people (write all of them in English, except draft_message):
   replies: {
     toolsFirst: "Take the tool results into account first, then submit the analysis again.",
     invalid: "The answer did not pass validation. Fix the fields and submit it again.",
+    draftLanguage: "write the draft in the same language as the request text",
+    notesLanguage: "write summary, reasons, missing_info and company_notes in English",
     unknownTool: "There is no such tool.",
     limit: "The call limit is used up. Submit the analysis with what you have.",
     callFunction: "Call one of the available functions.",

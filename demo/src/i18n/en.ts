@@ -49,7 +49,7 @@ export const en: Dictionary = {
       return "Only the website from the application can be opened";
     },
     corrected: "Code rejected the answer and asked for a fix",
-    fields: (names) => `Does not match the schema: ${names}`,
+    fields: (names) => `Needs fixing: ${names}`,
     analysed: "The agent judged five signals and wrote a draft",
     scored: "Code added up the score",
     scoredNote: "The model does not see the score and cannot change it",
